@@ -56,6 +56,7 @@
                                 <td class="py-2 pr-4">
                                     <p class="text-gray-200">{{ \Illuminate\Support\Str::limit($row->name, 80) }}</p>
                                     <p class="text-xs text-gray-500">{{ $row->external_sku ?? $row->external_id }}</p>
+                                    <a href="{{ route('admin.suppliers.cj.products.show', $row) }}" class="text-xs text-primary-400 hover:text-primary-300">Voir les détails</a>
                                 </td>
                                 <td class="py-2 pr-4">
                                     <span class="text-xs px-2 py-1 rounded {{ $row->status === 'imported' ? 'bg-green-900/40 text-green-300' : ($row->status === 'pending' ? 'bg-dark-200 text-gray-300' : 'bg-yellow-900/40 text-yellow-300') }}">{{ $row->statusLabel() }}</span>

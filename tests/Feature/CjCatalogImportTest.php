@@ -317,6 +317,8 @@ class CjCatalogImportTest extends TestCase
         $this->fakeCj($this->detail());
         $row = $this->import($this->category->id);
         $this->actingAs($admin)->get('/admin/suppliers/cj/products?published=no')->assertOk()->assertSee('Cat Ear Hoody Coat')->assertSee('11 600 FCFA');
+        $this->actingAs($admin)->get("/admin/suppliers/cj/products/{$row->id}")->assertOk()
+            ->assertSee('Coût et prix de vente')->assertSee('Transport vers l’entrepôt')->assertSee('11 600 FCFA');
         $this->actingAs($admin)->post('/admin/suppliers/cj/products/publish', ['ids' => [$row->id]])->assertSessionHas('success', fn ($m) => str_contains($m, '1 fiche(s) publiée(s)'));
         $this->assertSame('active', Product::withoutGlobalScopes()->whereKey($row->product_id)->value('status'));
 

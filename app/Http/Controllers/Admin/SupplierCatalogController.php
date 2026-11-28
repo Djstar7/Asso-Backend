@@ -149,6 +149,18 @@ class SupplierCatalogController extends Controller
         ]);
     }
 
+    public function show(SupplierProduct $supplierProduct)
+    {
+        abort_unless($supplierProduct->supplier?->code === Supplier::CJ, 404);
+        $supplierProduct->load(['product.category', 'product.subcategory', 'variants']);
+
+        return view('admin.suppliers.product-detail', [
+            'row' => $supplierProduct,
+            'product' => $supplierProduct->product,
+            'cj' => $supplierProduct->supplier,
+        ]);
+    }
+
     public function retry(Request $request, SupplierProduct $supplierProduct)
     {
         abort_unless($supplierProduct->supplier?->code === Supplier::CJ, 404);

@@ -472,6 +472,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/suppliers/cj/products', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'products'])->name('suppliers.cj.products');
         Route::post('/suppliers/cj/products/publish', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'publish'])->name('suppliers.cj.publish');
         Route::post('/suppliers/cj/products/unpublish', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'unpublish'])->name('suppliers.cj.unpublish');
+        Route::get('/suppliers/cj/products/{supplierProduct}', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'show'])->name('suppliers.cj.products.show');
         Route::post('/suppliers/cj/products/{supplierProduct}/retry', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'retry'])->name('suppliers.cj.retry');
         Route::get('/suppliers/cj/sync', [\App\Http\Controllers\Admin\SupplierSyncController::class, 'index'])->name('suppliers.cj.sync');
         Route::post('/suppliers/cj/sync/enable', [\App\Http\Controllers\Admin\SupplierSyncController::class, 'enable'])->name('suppliers.cj.sync.enable');
