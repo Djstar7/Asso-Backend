@@ -323,6 +323,12 @@ class CjCatalogImportTest extends TestCase
         // La fiche publiée s'ouvre dans l'application, avec ses déclinaisons, au prix FCFA.
         $this->getJson("/api/v1/products/{$row->product_id}")->assertOk()
             ->assertJsonFragment(['name' => 'Cat Ear Hoody Coat']);
+
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/unpublish', ['ids' => [$row->id]])
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '1 fiche(s) retirée(s)'));
+        $this->assertSame('inactive', Product::withoutGlobalScopes()->whereKey($row->product_id)->value('status'));
+        $this->assertDatabaseHas('supplier_products', ['id' => $row->id]);
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/unpublish', [])->assertSessionHasErrors('ids');
     }
 
     public function test_admin_maps_a_category(): void
@@ -336,6 +342,26 @@ class CjCatalogImportTest extends TestCase
 
         $other = Category::create(['name' => 'Autre', 'name_en' => 'Other', 'slug' => 'autre']);
         $this->actingAs($admin)->put("/admin/suppliers/cj/categories/{$category->id}", ['target' => $other->id.':'.$this->subcategory->id])->assertSessionHasErrors('target');
+    }
+
+    public function test_unmapped_product_can_be_retried_with_a_manual_category(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $row = SupplierProduct::create([
+            'supplier_id' => $this->cj->id, 'external_id' => 'UNMAPPED-1',
+            'name' => 'Produit sans catégorie', 'status' => SupplierProduct::UNMAPPED,
+        ]);
+
+        $this->actingAs($admin)->get('/admin/suppliers/cj/products')
+            ->assertOk()->assertSee('Catégorie ASSO pour ce produit')->assertSee('id="publish-selection"', false)->assertSee('disabled');
+        $this->actingAs($admin)->post("/admin/suppliers/cj/products/{$row->id}/retry", [
+            'target' => $this->category->id.':'.$this->subcategory->id,
+        ])->assertSessionHas('success');
+        Queue::assertPushed(ImportCjProductJob::class, fn ($job) => $job->pid === 'UNMAPPED-1'
+            && $job->categoryId === $this->category->id && $job->subcategoryId === $this->subcategory->id);
+
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/publish', [])->assertSessionHasErrors('ids');
     }
 
     public function test_managers_cannot_open_the_catalog(): void

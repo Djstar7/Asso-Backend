@@ -56,6 +56,8 @@
             @error('pids')<p class="text-sm text-red-300 mb-2">{{ $message }}</p>@enderror
             @error('target')<p class="text-sm text-red-300 mb-2">{{ $message }}</p>@enderror
 
+            <label class="flex items-center gap-2 text-sm text-gray-300 mb-4"><input id="select-all-catalog" type="checkbox" class="rounded bg-dark-200"> Sélectionner tous les produits affichés sur cette page</label>
+
             <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4">
                 @foreach($result['items'] as $item)
                     @php($status = $known[$item['id']] ?? null)
@@ -91,3 +93,21 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const catalogSelectAll = document.getElementById('select-all-catalog');
+    if (catalogSelectAll) {
+        const catalogCheckboxes = document.querySelectorAll('input[name="pids[]"]');
+        const updateCatalogSelection = () => {
+            const count = Array.from(catalogCheckboxes).filter(checkbox => checkbox.checked).length;
+            catalogSelectAll.checked = catalogCheckboxes.length > 0 && count === catalogCheckboxes.length;
+            catalogSelectAll.indeterminate = count > 0 && count < catalogCheckboxes.length;
+            catalogSelectAll.disabled = catalogCheckboxes.length === 0;
+        };
+        catalogSelectAll.addEventListener('change', () => { catalogCheckboxes.forEach(checkbox => { checkbox.checked = catalogSelectAll.checked; }); updateCatalogSelection(); });
+        catalogCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateCatalogSelection));
+        updateCatalogSelection();
+    }
+</script>
+@endpush
