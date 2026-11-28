@@ -48,6 +48,7 @@ class DivisionController extends Controller
         $division = DB::transaction(function () use ($validated) {
             $division = Division::create($validated);
             $division->categories()->sync($division->isRealEstate() ? [] : $validated['categories'] ?? []);
+            $this->syncRealEstateTypes($division, $validated['real_estate_types'] ?? []);
 
             return $division;
         });
@@ -80,6 +81,7 @@ class DivisionController extends Controller
         DB::transaction(function () use ($division, $validated) {
             $division->update($validated);
             $division->categories()->sync($division->isRealEstate() ? [] : $validated['categories'] ?? []);
+            $this->syncRealEstateTypes($division, $validated['real_estate_types'] ?? []);
         });
 
         return redirect()->route('admin.divisions.show', $division)->with('success', 'Rubrique mise à jour.');
@@ -200,22 +202,34 @@ class DivisionController extends Controller
             'name_en' => 'nullable|string|max:255',
             'type' => ['required', Rule::in(array_keys(Division::TYPES))],
             'categories' => 'required_if:type,'.Division::TYPE_CATEGORY.'|array',
+            'real_estate_types' => 'exclude_unless:type,'.Division::TYPE_REAL_ESTATE.'|required|array|min:1',
+            'real_estate_types.*' => ['distinct', Rule::in(array_keys(Division::REAL_ESTATE_TYPES)),
+                Rule::unique('division_real_estate_types', 'listing_type')->where(fn ($q) => $q->where('division_id', '<>', $division?->id ?? 0))],
             'categories.*' => ['integer', 'exists:categories,id',
                 Rule::unique('division_category', 'category_id')->where(fn ($q) => $q->where('division_id', '<>', $division?->id ?? 0))],
         ], [
+            'real_estate_types.required' => 'Choisissez au moins une activité immobilière.',
+            'real_estate_types.*.unique' => 'Une activité immobilière appartient déjà à une autre rubrique.',
             'categories.required_if' => 'Choisissez au moins une catégorie.',
             'categories.*.unique' => 'Une des catégories appartient déjà à une autre rubrique.',
         ]);
 
-        // Une seule rubrique Immobilier (le module n'a pas de catégories).
-        if ($validated['type'] === Division::TYPE_REAL_ESTATE
-            && Division::where('type', Division::TYPE_REAL_ESTATE)->whereKeyNot($division?->id ?? 0)->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['type' => 'Une rubrique Immobilier existe déjà.']);
-        }
-
         $validated['is_active'] = $request->boolean('is_active', true);
 
         return $validated;
+    }
+
+    private function syncRealEstateTypes(Division $division, array $types): void
+    {
+        $types = $division->isRealEstate() ? $types : [];
+        DB::table('division_real_estate_types')->where('division_id', $division->id)->whereNotIn('listing_type', $types)->delete();
+        foreach ($types as $type) {
+            if (! DB::table('division_real_estate_types')->where('division_id', $division->id)->where('listing_type', $type)->exists()) {
+                DB::table('division_real_estate_types')->insert([
+                    'division_id' => $division->id, 'listing_type' => $type, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        }
     }
 
     private function closeCurrent(Division $division, string $reason): void

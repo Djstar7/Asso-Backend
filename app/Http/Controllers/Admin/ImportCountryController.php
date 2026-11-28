@@ -85,6 +85,7 @@ class ImportCountryController extends Controller
             'name' => 'required|string|max:255',
             'flag' => 'nullable|string|max:16',
             'sort_order' => 'nullable|integer|min:0',
+            'is_active' => 'sometimes|required|boolean',
         ] + ContentLocale::rules(['name' => 'string|max:255']), [
             'code.size' => 'Le code pays doit faire 2 lettres (ISO2, ex. CN, TR, AE).',
             'code.unique' => 'Ce code pays existe déjà.',
@@ -95,6 +96,7 @@ class ImportCountryController extends Controller
             'name' => $validated['name'],
             'flag' => $validated['flag'] ?? null,
             'sort_order' => $validated['sort_order'] ?? 0,
+            'is_active' => $validated['is_active'] ?? $importCountry->is_active,
         ]);
         $importCountry->syncTranslations($validated['translations'] ?? null);
 

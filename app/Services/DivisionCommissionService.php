@@ -247,7 +247,9 @@ class DivisionCommissionService
             return;
         }
 
-        $division = Division::active()->where('type', Division::TYPE_REAL_ESTATE)->orderBy('id')->first();
+        $division = Division::active()->where('type', Division::TYPE_REAL_ESTATE)
+            ->whereIn('id', DB::table('division_real_estate_types')->where('listing_type', $reservation->listing?->type)
+                ->where('created_at', '<=', $reservation->paid_at)->select('division_id'))->first();
         $paidAt = Carbon::parse($reservation->paid_at);
         $head = $division ? DivisionHead::where('division_id', $division->id)->at($paidAt)->latest('started_at')->first() : null;
         $base = round((float) $reservation->platform_amount, 2);

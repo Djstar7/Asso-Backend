@@ -54,7 +54,18 @@
         </div>
 
         <div x-show="type === 'real_estate'" x-cloak class="text-sm text-gray-400">
-            Le chef verra les réservations et annonces du module Immobilier, et touchera un pourcentage de la commission ASSO des réservations.
+            <label class="block text-sm text-gray-300 mb-2">Activités immobilières</label>
+            <p class="text-xs text-gray-500 mb-3">Choisissez les activités confiées au chef. Chaque activité ne peut appartenir qu'à une seule rubrique.</p>
+            @php $selectedTypes = old('real_estate_types', $division->exists ? $division->realEstateTypeKeys() : []); @endphp
+            <div class="grid sm:grid-cols-2 gap-2">
+                @foreach(\App\Models\Division::REAL_ESTATE_TYPES as $value => $label)
+                    <label class="flex items-center gap-2 px-3 py-2 bg-dark-50 border border-dark-200 rounded-lg text-gray-200">
+                        <input type="checkbox" name="real_estate_types[]" value="{{ $value }}" @checked(in_array($value, $selectedTypes)) class="rounded"> {{ $label }}
+                    </label>
+                @endforeach
+            </div>
+            @error('real_estate_types')<p class="text-xs text-red-400 mt-1">{{ $message }}</p>@enderror
+            @error('real_estate_types.*')<p class="text-xs text-red-400 mt-1">{{ $message }}</p>@enderror
         </div>
 
         <label class="flex items-center gap-2 text-gray-200">
