@@ -199,6 +199,38 @@ class CjCatalogImportTest extends TestCase
         $this->assertStringContainsString('Material: Cotton', (string) $product->getTranslation('characteristics', 'en'));
     }
 
+    public function test_manual_category_overrides_mapping_and_survives_reimport(): void
+    {
+        SupplierCategory::create(['supplier_id' => $this->cj->id, 'external_id' => 'CAT-3', 'name' => 'Hoodies', 'path' => 'Hoodies',
+            'category_id' => $this->category->id, 'subcategory_id' => $this->subcategory->id]);
+        $other = Category::create(['name' => 'Maison', 'name_en' => 'Home', 'slug' => 'maison']);
+        $sub = Subcategory::create(['category_id' => $other->id, 'name' => 'Décoration', 'name_en' => 'Decor']);
+        $this->fakeCj($this->detail());
+
+        $row = $this->import($other->id, $sub->id);
+        $this->assertSame(SupplierProduct::IMPORTED, $row->status);
+        $product = Product::withoutGlobalScopes()->findOrFail($row->product_id);
+        $this->assertSame($other->id, $product->category_id);
+        $this->assertSame($sub->id, $product->subcategory_id);
+
+        $this->import();
+        $this->assertSame($other->id, $product->refresh()->category_id);
+        $this->assertSame($sub->id, $product->subcategory_id);
+    }
+
+    public function test_catalog_page_navigation_preserves_search_filters(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Http::fake([self::BASE.'product/listV2*' => Http::response($this->ok([
+            'pageNumber' => 3, 'totalPages' => 10, 'totalRecords' => 400, 'content' => [],
+        ]))]);
+
+        $this->actingAs($admin)->get('/admin/suppliers/cj/catalog?keyword=hoodie&min_price=2&page=3')
+            ->assertOk()->assertSee('Aller à la page')->assertSee('name="keyword" value="hoodie"', false)
+            ->assertSee('name="min_price" value="2"', false)->assertSee('max="10"', false);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'product/listV2') && (int) $request['page'] === 3 && $request['keyWord'] === 'hoodie');
+    }
+
     public function test_a_product_without_stock_or_with_auto_publish_off_stays_offline(): void
     {
         $variants = array_map(fn ($v) => ['inventories' => [['countryCode' => 'CN', 'totalInventory' => 0]]] + $v, $this->detail()['variants']);

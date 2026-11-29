@@ -247,18 +247,19 @@ class CjProductImporter
     /** @return array{0: int, 1: ?int} catégorie et sous-catégorie ASSO */
     private function category(?string $cjCategoryId, ?int $categoryId, ?int $subcategoryId): array
     {
-        $mapped = $cjCategoryId
-            ? SupplierCategory::where('supplier_id', $this->supplier->id)->where('external_id', $cjCategoryId)->whereNotNull('category_id')->first()
-            : null;
-        if ($mapped) {
-            return [$mapped->category_id, $mapped->subcategory_id];
-        }
         if ($categoryId) {
             if ($subcategoryId && ! Subcategory::whereKey($subcategoryId)->where('category_id', $categoryId)->exists()) {
                 $subcategoryId = null;
             }
 
             return [$categoryId, $subcategoryId];
+        }
+
+        $mapped = $cjCategoryId
+            ? SupplierCategory::where('supplier_id', $this->supplier->id)->where('external_id', $cjCategoryId)->whereNotNull('category_id')->first()
+            : null;
+        if ($mapped) {
+            return [$mapped->category_id, $mapped->subcategory_id];
         }
 
         throw new SupplierImportException('Catégorie CJ non reliée à une catégorie ASSO.', SupplierProduct::UNMAPPED);
