@@ -24,12 +24,15 @@ class PublicShareController extends Controller
 {
     private const SHOP_PRODUCTS = 12;
 
+    /** Photos affichées sur la fiche publique d'un produit. */
+    private const GALLERY = 6;
+
     public function product(Request $request, string $id): Response
     {
         $this->applyLocale($request);
 
         $product = Product::openableInApp()
-            ->with(['primaryImage', 'priceTiers', 'shop'])
+            ->with(['primaryImage', 'images', 'priceTiers', 'shop'])
             ->find($id);
 
         if (! $product) {
@@ -46,6 +49,17 @@ class PublicShareController extends Controller
             'shopName' => $product->shop?->name,
             'shopUrl' => $product->shop ? route('share.shop', $product->shop->id) : null,
             'products' => collect(),
+            'gallery' => $product->images
+                ->map(fn ($image) => media_url($image->image_path))
+                ->filter()
+                ->unique()
+                ->take(self::GALLERY)
+                ->values()
+                ->all(),
+            'isWholesale' => (bool) $product->is_wholesale,
+            'freeDelivery' => $product->hasFreeDelivery(),
+            'shopLogo' => $product->shop?->logo_url,
+            'shopCity' => $product->shop?->city,
         ]);
     }
 
@@ -64,7 +78,11 @@ class PublicShareController extends Controller
             ->with(['primaryImage', 'priceTiers', 'shop'])
             ->latest('id')
             ->limit(self::SHOP_PRODUCTS)
-            ->get()
+            ->get();
+
+        $productCount = Product::openableInApp()->where('shop_id', $shop->id)->count();
+
+        $products = $products
             ->map(fn (Product $product) => [
                 'name' => (string) $product->name,
                 'image' => media_url($product->primaryImage?->image_path),
@@ -82,6 +100,9 @@ class PublicShareController extends Controller
             'shopName' => $shop->city,
             'shopUrl' => null,
             'products' => $products,
+            'shopLogo' => $shop->logo_url,
+            'shopCity' => $shop->city,
+            'productCount' => $productCount,
         ]);
     }
 
@@ -123,6 +144,15 @@ class PublicShareController extends Controller
 
     private function page(Request $request, string $path, array $content, int $status = 200): Response
     {
+        $content += [
+            'gallery' => [],
+            'isWholesale' => false,
+            'freeDelivery' => false,
+            'shopLogo' => null,
+            'shopCity' => null,
+            'productCount' => 0,
+        ];
+
         return response()
             ->view('public.share', $content + $this->appLinks($request, $path), $status)
             ->header('Cache-Control', $status === 200 ? 'private, max-age=300' : 'no-store')
