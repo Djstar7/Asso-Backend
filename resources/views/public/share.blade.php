@@ -109,7 +109,7 @@ main{padding-block:20px 140px}
 .desc p{white-space:pre-line;overflow-wrap:anywhere;color:var(--ink)}
 
 /* Encart application */
-.inapp{padding:22px;display:grid;gap:14px;background:linear-gradient(135deg,var(--chip),var(--panel) 70%)}
+.inapp{padding:22px;display:grid;gap:14px;background:var(--panel)}
 .inapp h2{font-size:1.15rem;font-weight:700}
 .inapp p{color:var(--muted);font-size:.93rem}
 .stores{display:flex;flex-wrap:wrap;gap:10px}
@@ -123,7 +123,10 @@ main{padding-block:20px 140px}
 
 /* Boutique */
 .shop-head{overflow:hidden}
-.shop-head .band{height:110px;background:radial-gradient(120% 140% at 0% 0%,var(--orange) 0%,#ffb37a 55%,var(--chip) 100%)}
+.shop-head .band{display:block;width:100%;height:clamp(140px,24vw,220px);object-fit:cover;background:var(--sunk)}
+.shop-head .mosaic{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.shop-head .mosaic img{width:100%;height:100%;object-fit:cover}
+.shop-head .plain{background:var(--sunk)}
 .shop-head .body{padding:0 22px 22px;margin-top:-44px;display:grid;gap:12px}
 .shop-head .avatar{width:92px;height:92px;font-size:2rem;border:4px solid var(--panel)}
 .shop-head h1{font-size:clamp(1.5rem,3.4vw,2rem);font-weight:900;letter-spacing:-.01em;overflow-wrap:anywhere}
@@ -232,7 +235,7 @@ main{padding-block:20px 140px}
                         @if($shopLogo)
                             <img class="avatar" src="{{ $shopLogo }}" alt="" width="52" height="52">
                         @else
-                            <span class="avatar" aria-hidden="true">{{ $initial }}</span>
+                            <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:55%;height:55%"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-5h6v5"/></svg></span>
                         @endif
                         <span class="who">
                             <small>{{ __('share.sold_by') }}</small>
@@ -261,12 +264,20 @@ main{padding-block:20px 140px}
     <div class="shop-layout">
         <div style="display:grid;gap:16px;min-width:0">
             <div class="card shop-head">
-                <div class="band"></div>
+                @if($cover)
+                    <img class="band" src="{{ $cover }}" alt="">
+                @elseif($products->isNotEmpty())
+                    <div class="band mosaic" aria-hidden="true">
+                        @foreach($products->pluck('image')->filter()->take(4) as $src)<img src="{{ $src }}" alt="">@endforeach
+                    </div>
+                @else
+                    <div class="band plain"></div>
+                @endif
                 <div class="body">
                     @if($shopLogo)
                         <img class="avatar" src="{{ $shopLogo }}" alt="" width="92" height="92">
                     @else
-                        <span class="avatar" aria-hidden="true">{{ $initial }}</span>
+                        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:55%;height:55%"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-5h6v5"/></svg></span>
                     @endif
                     <h1>{{ $title }}</h1>
                     <div class="meta">

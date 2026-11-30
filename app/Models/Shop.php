@@ -28,6 +28,7 @@ class Shop extends Model
         'description',
         'categories',
         'logo',
+        'cover',
         'shop_link',
         'address',
         'quarter',
@@ -81,6 +82,7 @@ class Shop extends Model
 
     protected $appends = [
         'logo_url',
+        'cover_url',
         'location_label',
     ];
 
@@ -92,7 +94,7 @@ class Shop extends Model
     {
         $label = LocationFormatter::label($this->city, $this->country, $this->address);
 
-        return $this->quarter && $label && !str_contains($label, $this->quarter)
+        return $this->quarter && $label && ! str_contains($label, $this->quarter)
             ? "{$this->quarter}, {$label}"
             : ($label ?? $this->quarter);
     }
@@ -105,7 +107,7 @@ class Shop extends Model
     {
         $city = $this->city ?: LocationFormatter::parse($this->address)[0];
         $grid = \App\Models\DeliveryCityGrid::forCity($city);
-        if (!$grid) {
+        if (! $grid) {
             return;
         }
 
@@ -115,6 +117,7 @@ class Shop extends Model
         );
         if ($nearest) {
             $this->quarter = $nearest['name'];
+
             return;
         }
 
@@ -123,6 +126,7 @@ class Shop extends Model
             foreach (\App\Models\DeliveryCityGrid::quartersOf($grid->zone($zone)) as $quarter) {
                 if (str_contains(mb_strtolower((string) $this->address), mb_strtolower($quarter['name']))) {
                     $this->quarter = $quarter['name'];
+
                     return;
                 }
             }
@@ -144,11 +148,26 @@ class Shop extends Model
      */
     public function getLogoUrlAttribute(): ?string
     {
-        if (!$this->logo) {
+        if (! $this->logo) {
             return null;
         }
 
         return media_url($this->logo);
+    }
+
+    /** Photo de couverture, bandeau de la fiche boutique. */
+    public function getCoverUrlAttribute(): ?string
+    {
+        return $this->cover ? media_url($this->cover) : null;
+    }
+
+    /**
+     * Photo de profil affichée pour la boutique : son logo, sinon la photo du
+     * compte vendeur. Null s'il n'y a ni l'un ni l'autre (icône boutique).
+     */
+    public function profilePhotoUrl(): ?string
+    {
+        return $this->logo_url ?? media_url($this->user?->avatar);
     }
 
     /**
@@ -160,7 +179,7 @@ class Shop extends Model
 
         static::creating(function ($shop) {
             if (empty($shop->slug)) {
-                $shop->slug = \Str::slug($shop->name) . '-' . \Str::random(6);
+                $shop->slug = \Str::slug($shop->name).'-'.\Str::random(6);
             }
         });
     }
@@ -262,7 +281,7 @@ class Shop extends Model
      */
     public function isVerified(): bool
     {
-        return !is_null($this->verified_at);
+        return ! is_null($this->verified_at);
     }
 
     /** Boutique ouverte au public : la même règle vaut pour sa page et ses produits. */
@@ -281,7 +300,7 @@ class Shop extends Model
      */
     public function isRejected(): bool
     {
-        return !is_null($this->rejected_at);
+        return ! is_null($this->rejected_at);
     }
 
     /**
@@ -305,7 +324,7 @@ class Shop extends Model
      */
     public function isCertified(): bool
     {
-        if (!$this->is_certified) {
+        if (! $this->is_certified) {
             return false;
         }
 
@@ -322,7 +341,7 @@ class Shop extends Model
      */
     public function isCertificationExpiringSoon(): bool
     {
-        if (!$this->is_certified || !$this->certification_expires_at) {
+        if (! $this->is_certified || ! $this->certification_expires_at) {
             return false;
         }
 
@@ -334,7 +353,7 @@ class Shop extends Model
      */
     public function daysUntilCertificationExpiry(): ?int
     {
-        if (!$this->is_certified || !$this->certification_expires_at) {
+        if (! $this->is_certified || ! $this->certification_expires_at) {
             return null;
         }
 
@@ -357,7 +376,7 @@ class Shop extends Model
         return $query->where('is_certified', true)
             ->where(function ($q) {
                 $q->whereNull('certification_expires_at')
-                  ->orWhere('certification_expires_at', '>', now());
+                    ->orWhere('certification_expires_at', '>', now());
             });
     }
 }

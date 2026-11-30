@@ -58,7 +58,7 @@ class PublicShareController extends Controller
                 ->all(),
             'isWholesale' => (bool) $product->is_wholesale,
             'freeDelivery' => $product->hasFreeDelivery(),
-            'shopLogo' => $product->shop?->logo_url,
+            'shopLogo' => $product->shop?->profilePhotoUrl(),
             'shopCity' => $product->shop?->city,
         ]);
     }
@@ -100,7 +100,8 @@ class PublicShareController extends Controller
             'shopName' => $shop->city,
             'shopUrl' => null,
             'products' => $products,
-            'shopLogo' => $shop->logo_url,
+            'shopLogo' => $shop->profilePhotoUrl(),
+            'cover' => $shop->cover_url,
             'shopCity' => $shop->city,
             'productCount' => $productCount,
         ]);
@@ -151,6 +152,7 @@ class PublicShareController extends Controller
             'shopLogo' => null,
             'shopCity' => null,
             'productCount' => 0,
+            'cover' => null,
         ];
 
         return response()
