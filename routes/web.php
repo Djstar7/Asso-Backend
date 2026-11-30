@@ -62,6 +62,11 @@ Route::middleware('throttle:300,1')->withoutMiddleware([
     Route::get('/p/{id}', [PublicShareController::class, 'product'])->name('share.product')->where('id', '[0-9]{1,18}');
     Route::get('/b/{id}', [PublicShareController::class, 'shop'])->name('share.shop')->where('id', '[0-9]{1,18}');
     Route::permanentRedirect('/produit/{id}', '/p/{id}')->where('id', '[0-9]{1,18}');
+    // Lien d'invitation : https://<domaine>/app. Déclaré à l'application comme
+    // /p et /b : l'application installée s'ouvre, sinon cette page s'affiche.
+    Route::get('/app', \App\Http\Controllers\DownloadPageController::class)->name('download');
+    Route::permanentRedirect('/telecharger', '/app');
+    Route::permanentRedirect('/inscription', '/app');
 });
 
 // Espace vendeur web. Le dossier public/vendor ne doit pas exister : le serveur
