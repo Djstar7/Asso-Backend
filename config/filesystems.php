@@ -33,6 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
+            // Les URL signees privees ne doivent pas intercepter /storage public.
+            'url' => rtrim(env('APP_URL'), '/').'/private-storage',
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -41,6 +43,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
+            'serve' => true,
             'url' => rtrim(env('APP_URL'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,

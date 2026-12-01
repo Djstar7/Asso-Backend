@@ -14,6 +14,7 @@ use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Jeu de données de démonstration pour le flux "achat + livraison de proximité"
@@ -37,6 +38,11 @@ class DemoBalengLivraisonSeeder extends Seeder
 
     public function run(): void
     {
+        Storage::disk('public')->put(
+            'products/demo/placeholder.svg',
+            file_get_contents(public_path('images/product-placeholder.svg'))
+        );
+
         DB::transaction(function () {
             // ------------------------------------------------------------------
             // 1) VENDEUR CERTIFIÉ
@@ -112,7 +118,7 @@ class DemoBalengLivraisonSeeder extends Seeder
 
                 ProductImage::updateOrCreate(
                     ['product_id' => $product->id, 'is_primary' => true],
-                    ['image_path' => 'products/demo/placeholder.jpg', 'order' => 0]
+                    ['image_path' => 'products/demo/placeholder.svg', 'order' => 0]
                 );
             }
 
