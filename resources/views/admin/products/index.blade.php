@@ -55,7 +55,8 @@
         <form method="GET" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
             @if(request()->boolean('asso'))<input type="hidden" name="asso" value="1">@endif
             @if(in_array(request('sale'), ['wholesale', 'retail'], true))<input type="hidden" name="sale" value="{{ request('sale') }}">@endif
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Rechercher..." class="px-4 py-2 bg-dark-50 border border-dark-300 text-white placeholder-gray-400 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            @if(request()->boolean('wholesale_only'))<input type="hidden" name="wholesale_only" value="1">@endif
+            <input type="search" name="search" value="{{ request('search') }}" maxlength="150" aria-label="Rechercher par nom, référence ASSO, ID ou lien produit" placeholder="Nom, référence ASSO, ID ou lien produit" class="w-full md:col-span-2 px-4 py-2 bg-dark-50 border border-dark-300 text-white placeholder-gray-400 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
             <select name="shop_id" class="px-4 py-2 bg-dark-50 border border-dark-300 text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
                 <option value="">Toutes les boutiques</option>
                 @foreach($shops as $shop)
@@ -99,7 +100,12 @@
             @elseif(request()->filled('asso_reference'))
             <input type="hidden" name="asso_reference" value="{{ request('asso_reference') }}">
             @endif
-            <button type="submit" class="px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg hover:shadow-lg transition-all"><i class="fas fa-filter mr-2"></i>Filtrer</button>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" class="px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg hover:shadow-lg transition-all"><i class="fas fa-filter mr-2"></i>Filtrer</button>
+                @if(request()->filled('search'))
+                <a id="clear-product-search" href="{{ request()->fullUrlWithoutQuery(['search', 'page']) }}" class="text-sm text-primary-400 hover:text-primary-300">Effacer la recherche</a>
+                @endif
+            </div>
         </form>
         @if($assoReference || request('asso_reference') === 'none')
         <p class="mt-4 text-sm text-gray-300">

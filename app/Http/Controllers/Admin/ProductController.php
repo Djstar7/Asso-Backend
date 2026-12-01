@@ -40,9 +40,10 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
+        $request->validate(['search' => 'nullable|string|max:150']);
+        $search = trim((string) $request->input('search', ''));
         $query = Product::with(['shop', 'category', 'subcategory', 'primaryImage', 'assoReference'])
-            ->withCount('reviews')
-            ->latest();
+            ->withCount('reviews');
 
         if ($request->filled('shop_id')) {
             $query->where('shop_id', $request->shop_id);
@@ -98,9 +99,8 @@ class ProductController extends Controller
             $query->where(fn ($q) => $q->where('is_wholesale', false)->orWhereNull('is_wholesale'));
         }
 
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%'.$request->search.'%');
-        }
+        app(\App\Services\AdminProductSearchService::class)->apply($query, $search);
+        $query->latest()->orderByDesc('id');
 
         $products = $query->paginate(20)->withQueryString();
         $shops = Shop::when($request->boolean('asso'), fn ($q) => $q->where('user_id', \App\Support\AssoScope::ownerId()))
