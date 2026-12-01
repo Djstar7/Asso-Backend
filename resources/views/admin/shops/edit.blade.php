@@ -190,6 +190,28 @@
                     </p>
                 </div>
             </div>
+            <div class="mt-6 pt-6 border-t border-dark-300">
+                <label for="cover" class="block text-sm font-medium text-white mb-2">
+                    <i class="fas fa-panorama text-primary-500 mr-1"></i>
+                    Photo de couverture
+                </label>
+                @if($shop->cover_url)
+                    <img src="{{ $shop->cover_url }}" alt="Couverture de {{ $shop->name }}" class="mb-3 h-36 w-full max-w-xl object-cover rounded-lg border-2 border-dark-400">
+                @endif
+                <input type="file" name="cover" id="cover"
+                       accept="image/jpeg,image/png,image/jpg,image/webp"
+                       class="w-full max-w-xl text-sm text-gray-300 bg-dark-50 border border-dark-400 rounded-lg file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-pink-600 file:text-white hover:file:bg-pink-700 @error('cover') border-red-500 @enderror">
+                @error('cover')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                <p class="mt-2 text-xs text-gray-400">
+                    Bandeau de la fiche boutique dans l'application et sur le lien partagé. Format paysage conseillé (1600 × 600). JPEG, PNG ou WebP, 5 Mo max.
+                    @if($shop->cover_url)<br><span class="text-primary-400">Laisser vide pour conserver la couverture actuelle.</span>@endif
+                </p>
+                @if($shop->cover_url)
+                    <label class="mt-3 inline-flex items-center gap-2 text-sm text-gray-300">
+                        <input type="checkbox" name="remove_cover" value="1" class="rounded border-dark-400 bg-dark-50"> Retirer la couverture
+                    </label>
+                @endif
+            </div>
         </section>
 
         <!-- 5. Localisation -->

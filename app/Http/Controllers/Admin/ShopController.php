@@ -83,6 +83,7 @@ class ShopController extends Controller
             'latitude' => ['required', 'numeric', 'between:-90,90', Shop::placedRule('longitude')],
             'longitude' => 'required|numeric|between:-180,180',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'cover' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'categories' => 'nullable|array',
             'categories.*' => 'string',
         ], Shop::locationMessages());
@@ -95,9 +96,12 @@ class ShopController extends Controller
         $validated['verified_at'] = now();
         $validated['verified_by'] = auth()->id();
 
-        unset($validated['logo']);
+        unset($validated['logo'], $validated['cover']);
         $shop = new Shop;
-        SafeUpload::save($shop, $validated, ['logo' => [$request->file('logo'), 'shops', 'storage/']]);
+        SafeUpload::save($shop, $validated, [
+            'logo' => [$request->file('logo'), 'shops', 'storage/'],
+            'cover' => [$request->file('cover'), 'shops/covers', ''],
+        ]);
 
         return redirect()->route('admin.shops.index')
             ->with('success', 'Boutique créée avec succès!');
@@ -152,7 +156,7 @@ class ShopController extends Controller
             'shop_id' => $shop->id,
             'shop_name' => $shop->name,
             'admin_id' => auth()->id(),
-            'request_data' => $request->except(['logo']),
+            'request_data' => $request->except(['logo', 'cover']),
         ]);
 
         $validated = $request->validate([
@@ -172,6 +176,7 @@ class ShopController extends Controller
             'verification_status' => 'required|in:pending,verified,rejected',
             'rejection_reason' => 'required_if:verification_status,rejected|nullable|string|max:500',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'cover' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'categories' => 'nullable|array',
             'categories.*' => 'string',
         ], Shop::locationMessages());
@@ -196,7 +201,7 @@ class ShopController extends Controller
             $validated['slug'] = Str::slug($validated['name']).'-'.time();
         }
 
-        unset($validated['logo']);
+        unset($validated['logo'], $validated['cover']);
 
         // Handle verification status
         $previousStatus = $shop->verified_at ? 'verified' : ($shop->rejected_at ? 'rejected' : 'pending');
@@ -254,8 +259,21 @@ class ShopController extends Controller
         // Remove verification_status from validated array as it's not a database field
         unset($validated['verification_status']);
 
+        // « Retirer la couverture » sans nouvel envoi : le fichier part après l'enregistrement.
+        $coverToDelete = null;
+        if ($request->boolean('remove_cover') && ! $request->hasFile('cover') && $shop->cover) {
+            $coverToDelete = $shop->cover;
+            $validated['cover'] = null;
+        }
+
         try {
-            SafeUpload::save($shop, $validated, ['logo' => [$request->file('logo'), 'shops', 'storage/']]);
+            SafeUpload::save($shop, $validated, [
+                'logo' => [$request->file('logo'), 'shops', 'storage/'],
+                'cover' => [$request->file('cover'), 'shops/covers', ''],
+            ]);
+            if ($coverToDelete) {
+                SafeUpload::delete($coverToDelete);
+            }
 
             Log::info('[ADMIN-SHOP-UPDATE] Shop updated successfully', [
                 'shop_id' => $shop->id,

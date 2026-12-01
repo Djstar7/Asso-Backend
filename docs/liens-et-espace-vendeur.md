@@ -122,3 +122,32 @@ Pour ajouter une route à l'espace web, il faut l'inscrire dans cette liste.
 ## Mettre à jour l'espace web
 
 Relancer le script et redéposer le dossier. `/vendor` n'est jamais gardé en cache : la nouvelle version est prise au prochain chargement.
+
+## Médias publics et essai local
+
+Les médias publics utilisent `/storage/…` et le disque `public`. Laravel peut
+les servir même sans lien symbolique ; en production, conserver le lien permet
+au serveur web de les servir directement. Les fichiers privés restent sur
+`/private-storage/…`, avec une signature obligatoire.
+
+Avant la mise en production :
+
+- Conserver ou transférer les fichiers téléversés dans `storage/app/public` : Git ne les contient pas. Ne pas remplacer ce dossier par un dossier vide lors du déploiement.
+- Régler `APP_URL` sur le domaine HTTPS de production.
+- Exécuter `php artisan storage:link`, puis reconstruire les caches de configuration et de routes selon la procédure du serveur.
+- Ouvrir une vitrine existante et une nouvelle boutique, puis vérifier une image directement sous `/storage/…`.
+
+La couverture et la photo superposée utilisent le même modèle pour toutes les
+boutiques. Si aucune couverture n'est fournie, une mosaïque des produits prend
+sa place. Les images absentes affichent un pictogramme local ; cela ne restaure
+pas une photo supprimée, dont il faut remettre le fichier depuis une sauvegarde.
+
+Pour tester le vendeur sur la machine locale depuis `Asso-Mobile` :
+
+```bash
+VENDOR_WEB_BUILD_MODE=profile API_BASE_URL=http://localhost:8001/api scripts/build_vendor_web.sh ../Asso-Backend/public/vendor-web
+```
+
+Puis ouvrir `http://localhost:8001/vendor` et recharger sans cache si une ancienne
+compilation est affichée. Pour la production, utiliser la commande de l'étape 6,
+sans ces variables locales : le mode `release` impose HTTPS.
