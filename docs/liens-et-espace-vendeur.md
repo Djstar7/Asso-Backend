@@ -151,3 +151,16 @@ VENDOR_WEB_BUILD_MODE=profile API_BASE_URL=http://localhost:8001/api scripts/bui
 Puis ouvrir `http://localhost:8001/vendor` et recharger sans cache si une ancienne
 compilation est affichée. Pour la production, utiliser la commande de l'étape 6,
 sans ces variables locales : le mode `release` impose HTTPS.
+
+## Catalogues publics volumineux
+
+`GET /api/v1/shops/{id}` renvoie maintenant 20 produits par page (50 maximum
+avec `per_page`). Les paramètres `page`, `q`, `sort` (`recent`, `price_asc`,
+`price_desc`, `name_asc`) et `in_stock` s'appliquent sur tout le catalogue.
+La réponse conserve `shop.products` et ajoute `pagination` ; `stats` décrit
+toujours l'ensemble des produits actifs de la boutique.
+
+Déployer le backend avant la version mobile qui propose « Charger plus de
+produits ». Les anciennes versions peuvent ouvrir la boutique et lire la
+première page, mais nécessitent la mise à jour pour parcourir les suivantes.
+Cette correction ne nécessite aucune nouvelle migration.
