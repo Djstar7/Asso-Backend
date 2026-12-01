@@ -122,12 +122,14 @@ main{padding-block:20px 140px}
 @media (any-pointer:fine){.btn.primary:hover{background:var(--orange-press);border-color:var(--orange-press)}}
 
 /* Boutique */
-.shop-head{overflow:hidden}
-.shop-head .band{display:block;width:100%;height:clamp(140px,24vw,220px);object-fit:cover;background:var(--sunk)}
-.shop-head .mosaic{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
-.shop-head .mosaic img{width:100%;height:100%;object-fit:cover}
-.shop-head .plain{background:var(--sunk)}
-.shop-head .body{padding:0 22px 22px;margin-top:-44px;display:grid;gap:12px}
+.shop-head{overflow:hidden;isolation:isolate}
+.shop-head .band{position:relative;display:block;width:100%;height:clamp(140px,24vw,220px);background:var(--sunk);overflow:hidden}
+.shop-head .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shop-head .cover[hidden]{display:none}
+.shop-head .mosaic{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:100%}
+.shop-head .mosaic img{width:100%;height:100%;min-height:0;object-fit:cover}
+.shop-head .plain{height:100%;background:var(--sunk) var(--shop-placeholder) center / 100px no-repeat}
+.shop-head .body{position:relative;z-index:1;padding:0 22px 22px;margin-top:-44px;display:grid;gap:12px}
 .shop-head .avatar{width:92px;height:92px;font-size:2rem;border:4px solid var(--panel)}
 .shop-head h1{font-size:clamp(1.5rem,3.4vw,2rem);font-weight:900;letter-spacing:-.01em;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem;color:var(--muted)}
@@ -194,7 +196,7 @@ main{padding-block:20px 140px}
                 <div class="stage">
                 <div class="track" id="track">
                     @foreach($images as $i => $src)
-                        <div class="slide"><img src="{{ $src }}" alt="{{ $title }}" @if($i > 0) loading="lazy" @endif></div>
+                        <div class="slide"><img data-media-fallback="{{ asset('images/product-placeholder.svg') }}" src="{{ $src }}" alt="{{ $title }}" @if($i > 0) loading="lazy" @endif></div>
                     @endforeach
                 </div>
                 @if(count($images) > 1)
@@ -204,7 +206,7 @@ main{padding-block:20px 140px}
                 @if(count($images) > 1)
                     <div class="thumbs" role="tablist">
                         @foreach($images as $i => $src)
-                            <button type="button" data-i="{{ $i }}" aria-current="{{ $i === 0 ? 'true' : 'false' }}" aria-label="{{ __('share.photo', ['number' => $i + 1, 'total' => count($images)]) }}"><img src="{{ $src }}" alt="" loading="lazy"></button>
+                            <button type="button" data-i="{{ $i }}" aria-current="{{ $i === 0 ? 'true' : 'false' }}" aria-label="{{ __('share.photo', ['number' => $i + 1, 'total' => count($images)]) }}"><img data-media-fallback="{{ asset('images/product-placeholder.svg') }}" src="{{ $src }}" alt="" loading="lazy"></button>
                         @endforeach
                     </div>
                 @endif
@@ -233,7 +235,7 @@ main{padding-block:20px 140px}
                 @if($shopName)
                     <a class="seller" href="{{ $shopUrl }}">
                         @if($shopLogo)
-                            <img class="avatar" src="{{ $shopLogo }}" alt="" width="52" height="52">
+                            <img class="avatar" data-media-fallback="{{ asset('images/shop-placeholder.svg') }}" src="{{ $shopLogo }}" alt="" width="52" height="52">
                         @else
                             <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:55%;height:55%"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-5h6v5"/></svg></span>
                         @endif
@@ -263,19 +265,22 @@ main{padding-block:20px 140px}
 @elseif($kind === 'shop')
     <div class="shop-layout">
         <div style="display:grid;gap:16px;min-width:0">
-            <div class="card shop-head">
-                @if($cover)
-                    <img class="band" src="{{ $cover }}" alt="">
-                @elseif($products->isNotEmpty())
-                    <div class="band mosaic" aria-hidden="true">
-                        @foreach($products->pluck('image')->filter()->take(4) as $src)<img src="{{ $src }}" alt="">@endforeach
-                    </div>
-                @else
-                    <div class="band plain"></div>
-                @endif
+            <div class="card shop-head" style="--shop-placeholder:url('{{ asset('images/shop-placeholder.svg') }}')">
+                <div class="band" aria-hidden="true">
+                    @if($products->pluck('image')->filter()->isNotEmpty())
+                        <div class="mosaic">
+                            @foreach($products->pluck('image')->filter()->take(4) as $src)<img data-media-fallback="{{ asset('images/product-placeholder.svg') }}" src="{{ $src }}" alt="">@endforeach
+                        </div>
+                    @else
+                        <div class="plain"></div>
+                    @endif
+                    @if($cover)
+                        <img class="cover" data-cover src="{{ $cover }}" alt="">
+                    @endif
+                </div>
                 <div class="body">
                     @if($shopLogo)
-                        <img class="avatar" src="{{ $shopLogo }}" alt="" width="92" height="92">
+                        <img class="avatar" data-media-fallback="{{ asset('images/shop-placeholder.svg') }}" src="{{ $shopLogo }}" alt="" width="92" height="92">
                     @else
                         <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:55%;height:55%"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-5h6v5"/></svg></span>
                     @endif
@@ -299,11 +304,7 @@ main{padding-block:20px 140px}
                     <div class="grid">
                         @foreach($products as $item)
                             <a class="item" href="{{ $item['url'] }}">
-                                @if($item['image'])
-                                    <div class="ph"><img src="{{ $item['image'] }}" alt="" loading="lazy"></div>
-                                @else
-                                    <div class="ph empty"></div>
-                                @endif
+                                <div class="ph"><img data-media-fallback="{{ asset('images/product-placeholder.svg') }}" src="{{ $item['image'] ?: asset('images/product-placeholder.svg') }}" alt="" loading="lazy"></div>
                                 <div class="t">
                                     <strong>{{ $item['name'] }}</strong>
                                     @if($item['price'])<span>{{ $item['price'] }}</span>@endif
@@ -349,6 +350,23 @@ main{padding-block:20px 140px}
 
 <script>
 (function () {
+    // Covers reveal the product mosaic on failure; other photos use a bundled icon.
+    // Check complete images too: a cached error can occur before this script runs.
+    function mediaFailed(img) {
+        if (img.hasAttribute('data-cover')) {
+            img.hidden = true;
+            return;
+        }
+        var fallback = img.getAttribute('data-media-fallback');
+        if (fallback) {
+            img.removeAttribute('data-media-fallback');
+            img.src = fallback;
+        }
+    }
+    document.querySelectorAll('img[data-cover], img[data-media-fallback]').forEach(function (img) {
+        img.addEventListener('error', function () { mediaFailed(img); });
+        if (img.complete && img.naturalWidth === 0) mediaFailed(img);
+    });
     var track = document.getElementById('track');
     if (track) {
         var thumbs = document.querySelectorAll('.thumbs button'), count = document.getElementById('count');
