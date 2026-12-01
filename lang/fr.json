@@ -2080,7 +2080,20 @@
         "open_app": "Ouvrir dans l'application",
         "get_app": "Télécharger ASSO",
         "get_android": "Télécharger sur Google Play",
-        "get_ios": "Télécharger sur l'App Store"
+        "get_ios": "Télécharger sur l'App Store",
+        "verified_shop": "Boutique vérifiée",
+        "free_delivery": "Livraison offerte",
+        "wholesale": "Vente en gros",
+        "description": "Description",
+        "see_shop": "Voir la boutique",
+        "in_app_title": "Commandez dans l'application ASSO",
+        "in_app_text": "Discutez avec le vendeur, payez en Orange Money, MTN MoMo ou par carte, et suivez votre livraison.",
+        "in_app_text_shop": "Suivez la boutique, discutez avec le vendeur et commandez en toute sécurité.",
+        "products_count": "{0} Aucun produit|{1} 1 produit|[2,*] :count produits",
+        "no_products": "Cette boutique n'a pas encore de produit en ligne.",
+        "discover": "Découvrir ASSO",
+        "protected": "Paiement protégé : le vendeur n'est payé qu'une fois la commande reçue.",
+        "photo": "Photo :number sur :total"
     },
     "web_login": {
         "scope_denied": "Cette action se fait depuis l'application ASSO.",

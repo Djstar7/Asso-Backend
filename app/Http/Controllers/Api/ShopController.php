@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Shop;
-use App\Support\Translation\ContentLocale;
 use App\Models\ShopLocationRequest;
+use App\Support\Translation\ContentLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ShopController extends Controller
 {
@@ -21,7 +22,7 @@ class ShopController extends Controller
         $user = $request->user();
 
         // Check if user is a vendor
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_a_vendor'),
@@ -31,7 +32,7 @@ class ShopController extends Controller
         // Get the user's first shop
         $shop = $user->primaryShop;
 
-        if (!$shop) {
+        if (! $shop) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.no_shop_found'),
@@ -78,14 +79,14 @@ class ShopController extends Controller
     {
         $shop = Shop::find($shopId);
 
-        if (!$shop) {
+        if (! $shop) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_found'),
             ], 404);
         }
 
-        if (!$shop->isPubliclyVisible()) {
+        if (! $shop->isPubliclyVisible()) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.unavailable'),
@@ -96,9 +97,9 @@ class ShopController extends Controller
             'user',
             'products' => function ($query) {
                 $query->where('status', 'active')
-                      ->with(['images', 'primaryImage', 'video', 'category', 'variants'])
-                      ->orderBy('created_at', 'desc');
-            }
+                    ->with(['images', 'primaryImage', 'video', 'category', 'variants'])
+                    ->orderBy('created_at', 'desc');
+            },
         ]);
 
         // Calculate shop stats
@@ -146,7 +147,7 @@ class ShopController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_a_vendor'),
@@ -157,7 +158,7 @@ class ShopController extends Controller
 
         return response()->json([
             'success' => true,
-            'shops' => $shops->map(fn($shop) => $this->formatShopBasic($shop)),
+            'shops' => $shops->map(fn ($shop) => $this->formatShopBasic($shop)),
             'count' => $shops->count(),
         ]);
     }
@@ -169,7 +170,7 @@ class ShopController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_a_vendor'),
@@ -178,7 +179,7 @@ class ShopController extends Controller
 
         $shop = $user->primaryShop;
 
-        if (!$shop) {
+        if (! $shop) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.no_shop_found'),
@@ -188,7 +189,7 @@ class ShopController extends Controller
         Log::info('[VENDOR-SHOP-UPDATE] Starting vendor shop update', [
             'shop_id' => $shop->id,
             'vendor_id' => $user->id,
-            'request_data' => $request->except(['shop_logo']),
+            'request_data' => $request->except(['shop_logo', 'shop_cover']),
             'all_request_data' => $request->all(),
         ]);
 
@@ -200,6 +201,8 @@ class ShopController extends Controller
             'shop_address' => 'sometimes|nullable|string',
             'shop_phone' => 'sometimes|nullable|string|max:20',
             'shop_logo' => 'sometimes|nullable|image|max:2048',
+            'shop_cover' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'remove_cover' => 'sometimes|boolean',
             'shop_latitude' => 'sometimes|numeric|between:-90,90',
             'shop_longitude' => 'sometimes|numeric|between:-180,180',
             'categories' => 'sometimes|nullable|array',
@@ -259,7 +262,7 @@ class ShopController extends Controller
                 $updateData['name'] = $validated['shop_name'];
                 Log::info('[VENDOR-SHOP-UPDATE] Updating shop name', [
                     'old_name' => $shop->name,
-                    'new_name' => $validated['shop_name']
+                    'new_name' => $validated['shop_name'],
                 ]);
             }
             // Un champ envoyé vide arrive à null (ConvertEmptyStringsToNull) : isset() le
@@ -300,8 +303,16 @@ class ShopController extends Controller
                 $logoPath = $request->file('shop_logo')->store('shops', 'public');
                 $updateData['logo'] = $logoPath;
                 Log::info('[VENDOR-SHOP-UPDATE] Logo uploaded', [
-                    'logo_path' => $logoPath
+                    'logo_path' => $logoPath,
                 ]);
+            }
+
+            // Photo de couverture : remplacée par un nouvel envoi, ou retirée.
+            $oldCover = $shop->cover;
+            if ($request->hasFile('shop_cover')) {
+                $updateData['cover'] = $request->file('shop_cover')->store('shops/covers', 'public');
+            } elseif ($request->boolean('remove_cover')) {
+                $updateData['cover'] = null;
             }
 
             Log::info('[VENDOR-SHOP-UPDATE] Updating shop with data', [
@@ -311,6 +322,9 @@ class ShopController extends Controller
             ]);
 
             $shop->update($updateData);
+            if (array_key_exists('cover', $updateData) && $oldCover && $oldCover !== $shop->cover) {
+                Storage::disk('public')->delete($oldCover);
+            }
             if (array_key_exists('translations', $validated)) {
                 $shop->syncTranslations($validated['translations']);
             }
@@ -367,6 +381,9 @@ class ShopController extends Controller
             'description' => $shop->description,
             'translations' => $shop->translationsPayload(),
             'logo' => $shop->logo ? media_url($shop->logo) : null,
+            'cover' => $shop->cover_url,
+            // Photo du compte vendeur, affichée quand la boutique n'a pas de logo.
+            'owner_avatar' => media_url($shop->user?->avatar),
             'address' => $shop->address,
             'city' => $shop->city,
             'country' => $shop->country,
@@ -397,7 +414,7 @@ class ShopController extends Controller
         ]);
 
         $user = $request->user();
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_a_vendor'),
@@ -405,7 +422,7 @@ class ShopController extends Controller
         }
 
         $shop = $user->primaryShop;
-        if (!$shop) {
+        if (! $shop) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.no_shop_found'),
@@ -437,6 +454,9 @@ class ShopController extends Controller
             'slug' => $shop->slug,
             'description' => $shop->description,
             'logo' => $shop->logo ? media_url($shop->logo) : null,
+            'cover' => $shop->cover_url,
+            // Photo du compte vendeur, affichée quand la boutique n'a pas de logo.
+            'owner_avatar' => media_url($shop->user?->avatar),
             'address' => $shop->address,
             'city' => $shop->city,
             'country' => $shop->country,
@@ -473,7 +493,7 @@ class ShopController extends Controller
             if ($product->images && $product->images->count() > 0) {
                 foreach ($product->images as $image) {
                     $imageUrl = media_url($image->image_path);
-                    if (!in_array($imageUrl, $images)) {
+                    if (! in_array($imageUrl, $images)) {
                         $images[] = $imageUrl;
                     }
                 }
@@ -522,6 +542,9 @@ class ShopController extends Controller
             'slug' => $shop->slug,
             'description' => $shop->description,
             'logo' => $shop->logo ? media_url($shop->logo) : null,
+            'cover' => $shop->cover_url,
+            // Photo du compte vendeur, affichée quand la boutique n'a pas de logo.
+            'owner_avatar' => media_url($shop->user?->avatar),
             'address' => $shop->address,
             'city' => $shop->city,
             'country' => $shop->country,
@@ -536,7 +559,7 @@ class ShopController extends Controller
             'products' => $products,
             'owner' => [
                 'id' => $shop->user->id,
-                'name' => $shop->user->first_name . ' ' . $shop->user->last_name,
+                'name' => $shop->user->first_name.' '.$shop->user->last_name,
                 'profile_picture' => $shop->user->profile_picture ? media_url($shop->user->profile_picture) : null,
             ],
         ];
@@ -634,11 +657,11 @@ class ShopController extends Controller
     public function storeLocationRequest(Request $request)
     {
         $user = $request->user();
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json(['success' => false, 'message' => __('shops.not_a_vendor')], 403);
         }
         $shop = $user->primaryShop;
-        if (!$shop) {
+        if (! $shop) {
             return response()->json(['success' => false, 'message' => __('shops.no_shop_found')], 404);
         }
 
@@ -682,7 +705,7 @@ class ShopController extends Controller
             'rejection_reason' => $request->rejection_reason,
             'reviewed_by' => $request->reviewer ? [
                 'id' => $request->reviewer->id,
-                'name' => $request->reviewer->first_name . ' ' . $request->reviewer->last_name,
+                'name' => $request->reviewer->first_name.' '.$request->reviewer->last_name,
             ] : null,
             'reviewed_at' => $request->reviewed_at?->toIso8601String(),
             'created_at' => $request->created_at->toIso8601String(),
@@ -696,7 +719,7 @@ class ShopController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->hasAnyRole(['vendeur', 'vendor'])) {
+        if (! $user->hasAnyRole(['vendeur', 'vendor'])) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.not_a_vendor'),
@@ -705,7 +728,7 @@ class ShopController extends Controller
 
         $shop = $user->primaryShop;
 
-        if (!$shop) {
+        if (! $shop) {
             return response()->json([
                 'success' => false,
                 'message' => __('shops.no_shop_found'),
@@ -733,7 +756,7 @@ class ShopController extends Controller
     {
         $vendorPackage = $user->vendorPackages()->active()->first();
 
-        if (!$vendorPackage) {
+        if (! $vendorPackage) {
             return [
                 'has_package' => false,
                 'is_unlimited_storage' => false,

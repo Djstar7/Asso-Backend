@@ -36,6 +36,11 @@ if (!function_exists('media_url')) {
             $path = substr($path, strlen('storage/'));
         }
 
+        // Les anciens jeux de demonstration referencent un fichier jamais fourni.
+        if ($path === 'products/demo/placeholder.jpg') {
+            return asset('images/product-placeholder.svg');
+        }
+
         return asset('storage/' . $path);
     }
 }

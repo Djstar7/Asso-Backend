@@ -118,6 +118,23 @@
                     </div>
                 </div>
 
+                <!-- Couverture -->
+                <div>
+                    <label for="cover" class="block text-sm font-medium text-white mb-2">
+                        <i class="fas fa-panorama text-primary-500 mr-1"></i>
+                        Photo de couverture
+                    </label>
+                    <input type="file"
+                           name="cover"
+                           id="cover"
+                           accept="image/jpeg,image/png,image/jpg,image/webp"
+                           class="w-full px-4 py-2 bg-dark-50 border border-dark-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-white @error('cover') border-red-500 @enderror">
+                    @error('cover')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                    <p class="mt-1 text-xs text-gray-400">Bandeau de la fiche boutique. Format paysage conseillé (1600 × 600). JPEG, PNG ou WebP, 5 Mo max (optionnel)</p>
+                </div>
+
                 <!-- Localisation with Google Maps -->
                 <div>
                     @include('admin.partials.google-map', [

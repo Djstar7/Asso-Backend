@@ -20,8 +20,11 @@ class LinkSettings
     /** Empreinte SHA-256 d'un certificat de signature, telle qu'affichée par la Play Console. */
     public const FINGERPRINT_PATTERN = '/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/';
 
-    /** Chemins remis à l'application. `/produit` en est absent : voir routes/web.php. */
-    public const APP_PATHS = ['/p/*', '/b/*'];
+    /**
+     * Chemins remis à l'application. `/produit` en est absent : voir routes/web.php.
+     * `/app` est le lien d'invitation : l'application l'ouvre sur son accueil.
+     */
+    public const APP_PATHS = ['/p/*', '/b/*', '/app'];
 
     public static function shareEnabled(): bool
     {

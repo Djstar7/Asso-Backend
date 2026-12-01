@@ -181,7 +181,7 @@ class PublicShareTest extends TestCase
 
         $this->getJson('/.well-known/apple-app-site-association')
             ->assertJsonPath('applinks.details.0.appID', 'MVNNT5L9VD.com.asso.asso')
-            ->assertJsonPath('applinks.details.0.paths', ['/p/*', '/b/*']);
+            ->assertJsonPath('applinks.details.0.paths', ['/p/*', '/b/*', '/app']);
     }
 
     public function test_l_admin_regle_les_interrupteurs_et_seul_le_partage_est_public(): void
