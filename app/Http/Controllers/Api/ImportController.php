@@ -333,6 +333,14 @@ class ImportController extends Controller
         $data = [
             'id' => $p->id,
             'name' => $p->name,
+            // Le catalogue ASSO doit permettre d'ouvrir et partager sa vraie boutique.
+            'shop' => $p->shop ? [
+                'id' => $p->shop->id,
+                'name' => $p->shop->name,
+                'logo' => media_url($p->shop->logo),
+                'location_label' => $p->shop->location_label,
+                'is_certified' => (bool) $p->shop->is_certified,
+            ] : null,
             'description' => $p->description,
             'characteristics' => $p->characteristics,
             'commercial_information' => $p->commercial_information,
