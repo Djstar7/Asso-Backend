@@ -93,31 +93,46 @@ class ShopController extends Controller
             ], 403);
         }
 
-        $shop->load([
-            'user',
-            'products' => function ($query) {
-                $query->where('status', 'active')
-                    ->with(['images', 'primaryImage', 'video', 'category', 'variants'])
-                    ->orderBy('created_at', 'desc');
-            },
+        $request->validate([
+            'page' => 'sometimes|integer|min:1',
+            'per_page' => 'sometimes|integer|min:1',
+            'q' => 'nullable|string|max:100',
+            'sort' => 'sometimes|in:recent,price_asc,price_desc,name_asc',
+            'in_stock' => 'sometimes|boolean',
         ]);
 
-        // Calculate shop stats
-        $productIds = $shop->products->pluck('id');
-        $averageRating = 0.0;
-        $totalReviews = 0;
-
-        if ($productIds->count() > 0) {
-            $reviews = DB::table('product_reviews')
-                ->whereIn('product_id', $productIds)
-                ->get();
-
-            if ($reviews->count() > 0) {
-                $totalReviews = $reviews->count();
-                $sumRatings = $reviews->sum('rating');
-                $averageRating = round($sumRatings / $totalReviews, 1);
-            }
+        $shop->load('user');
+        $catalog = \App\Models\Product::where('shop_id', $shop->id)->where('status', 'active');
+        $productCount = (clone $catalog)->count();
+        app(\App\Services\ProductSearchService::class)->apply($catalog, trim((string) $request->input('q')));
+        if ($request->boolean('in_stock')) {
+            $catalog->where(function ($query) {
+                $query->whereHas('variants', fn ($variants) => $variants->where('is_active', true)->where('stock', '>', 0))
+                    ->orWhere(fn ($plain) => $plain->whereDoesntHave('variants', fn ($variants) => $variants->where('is_active', true))
+                        ->where('stock', '>', 0));
+            });
         }
+        match ($request->input('sort', 'recent')) {
+            'price_asc' => $catalog->orderByRaw('COALESCE(price_xaf, price) ASC'),
+            'price_desc' => $catalog->orderByRaw('COALESCE(price_xaf, price) DESC'),
+            'name_asc' => $catalog->orderBy('name'),
+            default => $catalog->orderByDesc('created_at'),
+        };
+        // Le catalogue peut compter des milliers de produits : ne charger que la page.
+        $page = $catalog->orderByDesc('id')
+            ->with(['images', 'primaryImage', 'video', 'category', 'variants'])
+            ->paginate(min(50, $request->integer('per_page', 20)));
+        $shop->setRelation('products', $page->getCollection());
+
+        // Agréger les avis de tout le catalogue sans charger chaque avis en mémoire.
+        $reviews = DB::table('product_reviews')
+            ->join('products', 'products.id', '=', 'product_reviews.product_id')
+            ->where('products.shop_id', $shop->id)->where('products.status', 'active')
+            ->whereNull('products.deleted_at')
+            ->selectRaw('COUNT(*) as reviews_count, AVG(product_reviews.rating) as average_rating')
+            ->first();
+        $totalReviews = (int) $reviews->reviews_count;
+        $averageRating = round((float) ($reviews->average_rating ?? 0), 1);
 
         // Statistiques (P8) : une visite de boutique, dédoublonnée par visiteur.
         app(\App\Services\ShopStatisticsService::class)->record(
@@ -132,8 +147,15 @@ class ShopController extends Controller
         return response()->json([
             'success' => true,
             'shop' => $this->formatShopPublicWithProducts($shop),
+            'pagination' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+                'has_more' => $page->hasMorePages(),
+            ],
             'stats' => [
-                'products_count' => $shop->products->count(),
+                'products_count' => $productCount,
                 'average_rating' => $averageRating,
                 'reviews_count' => $totalReviews,
             ],
