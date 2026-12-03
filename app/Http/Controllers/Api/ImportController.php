@@ -193,8 +193,9 @@ class ImportController extends Controller
      */
     public function video(ProductVideo $video, string $kind)
     {
-        $video->loadMissing('product');
-        abort_unless($video->product && $video->isReady(), 404);
+        // Vidéo d'un produit ou d'une publicité : jamais une vidéo libre (envoi en cours).
+        $video->loadMissing('product', 'banner');
+        abort_unless(($video->product || $video->banner) && $video->isReady(), 404);
 
         $path = $video->absolutePath($kind);
         abort_unless($path, 404);
@@ -333,6 +334,14 @@ class ImportController extends Controller
         $data = [
             'id' => $p->id,
             'name' => $p->name,
+            // Le catalogue ASSO doit permettre d'ouvrir et partager sa vraie boutique.
+            'shop' => $p->shop ? [
+                'id' => $p->shop->id,
+                'name' => $p->shop->name,
+                'logo' => media_url($p->shop->logo),
+                'location_label' => $p->shop->location_label,
+                'is_certified' => (bool) $p->shop->is_certified,
+            ] : null,
             'description' => $p->description,
             'characteristics' => $p->characteristics,
             'commercial_information' => $p->commercial_information,

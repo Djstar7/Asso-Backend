@@ -103,6 +103,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/maritime/departures/{id}', [\App\Http\Controllers\Api\MaritimeController::class, 'showDeparture']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/banners', [BannerController::class, 'index']);
+    Route::post('/banners/{banner}/{event}', [BannerController::class, 'track'])
+        ->whereIn('event', ['impression', 'click'])->middleware('throttle:120,1');
 
     // Currencies & countries (public - used by country selection & pricing)
     // Specific routes BEFORE the generic list route.

@@ -103,13 +103,25 @@
         <button class="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600"><i class="fas fa-search mr-2"></i>Filtrer</button>
     </form>
 
-    <form id="bulk-delete-listings" method="POST" action="{{ route('admin.real-estate.listings.bulk-destroy') }}"
-          data-confirm="Supprimer les annonces sélectionnées ? Les réservations et paiements existants seront conservés."
-          :data-confirm="'Supprimer les ' + selected.length + ' annonce(s) sélectionnée(s) ? Les réservations et paiements existants seront conservés.'"
+    <form id="bulk-delete-listings" method="POST" action="{{ route('admin.real-estate.listings.bulk-archive') }}"
           class="mb-4 flex items-center gap-3 flex-wrap">
         @csrf
-        @method('DELETE')
-        <button type="submit" :disabled="selected.length === 0" disabled
+        <button type="submit" name="mode" value="archive" :disabled="selected.length === 0" disabled
+                data-confirm="Archiver les annonces sélectionnées ? Elles ne seront plus visibles dans l'application."
+                :data-confirm="'Archiver les ' + selected.length + ' annonce(s) sélectionnée(s) ? Elles ne seront plus visibles dans l\'application.'"
+                class="px-4 py-2 border border-amber-500/50 text-amber-300 rounded-lg hover:bg-amber-500/10 disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fas fa-archive mr-2"></i>Archiver la sélection
+        </button>
+        <button type="submit" name="mode" value="restore" :disabled="selected.length === 0" disabled
+                data-confirm="Désarchiver les annonces sélectionnées ? Elles repasseront en brouillon."
+                :data-confirm="'Désarchiver les ' + selected.length + ' annonce(s) sélectionnée(s) ? Elles repasseront en brouillon.'"
+                class="px-4 py-2 border border-dark-200 text-gray-300 rounded-lg hover:bg-dark-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fas fa-box-open mr-2"></i>Désarchiver la sélection
+        </button>
+        <button type="submit" name="_method" value="DELETE" formaction="{{ route('admin.real-estate.listings.bulk-destroy') }}"
+                :disabled="selected.length === 0" disabled
+                data-confirm="Supprimer les annonces sélectionnées ? Les réservations et paiements existants seront conservés."
+                :data-confirm="'Supprimer les ' + selected.length + ' annonce(s) sélectionnée(s) ? Les réservations et paiements existants seront conservés.'"
                 class="px-4 py-2 border border-red-500/50 text-red-300 rounded-lg hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed">
             <i class="fas fa-trash mr-2"></i>Supprimer la sélection
         </button>

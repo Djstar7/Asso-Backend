@@ -24,7 +24,9 @@ class PruneProductVideos extends Command
     {
         $cutoff = now()->subHours((int) $this->option('hours'));
 
-        $orphans = ProductVideo::whereNull('product_id')->where('created_at', '<', $cutoff)->get();
+        $orphans = ProductVideo::whereNull('product_id')
+            ->whereDoesntHave('banner') // vidéo d'une publicité : rattachée, pas orpheline
+            ->where('created_at', '<', $cutoff)->get();
         $orphans->each->delete();
 
         $local = Storage::disk('local');

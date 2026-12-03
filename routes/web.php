@@ -180,6 +180,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/listings', [$c, 'store'])->name('listings.store');
             Route::post('/listings/bulk-lands', [$c, 'bulkLands'])->name('listings.bulk-lands');
             Route::delete('/listings', [$c, 'bulkDestroy'])->name('listings.bulk-destroy');
+            Route::post('/listings/bulk-archive', [$c, 'bulkArchive'])->name('listings.bulk-archive');
             Route::get('/listings/{listing}', [$c, 'edit'])->name('listings.edit');
             Route::put('/listings/{listing}', [$c, 'update'])->name('listings.update');
             Route::delete('/listings/{listing}', [$c, 'destroy'])->name('listings.destroy');
@@ -461,6 +462,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/legal-pages/{legalPage}/document', [LegalPageController::class, 'uploadDocument'])->name('legal-pages.document');
 
         // Banners
+        Route::get('/banners/targets', [BannerController::class, 'targets'])->name('banners.targets');
         Route::resource('banners', BannerController::class);
         Route::patch('/banners/{banner}/toggle-status', [BannerController::class, 'toggleStatus'])->name('banners.toggle-status');
 
