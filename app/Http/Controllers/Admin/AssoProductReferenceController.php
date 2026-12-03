@@ -36,7 +36,7 @@ class AssoProductReferenceController extends Controller
         $stats = [
             'references' => $all->count(),
             'linked' => (clone $assoProducts)->whereNotNull('asso_product_reference_id')->count(),
-            'unlinked' => (clone $assoProducts)->whereNull('asso_product_reference_id')->count(),
+            'unlinked' => (clone $assoProducts)->whereNull('asso_product_reference_id')->notFromSupplier()->count(),
             'not_located' => $all->reject->isLocated()->count(),
         ];
 

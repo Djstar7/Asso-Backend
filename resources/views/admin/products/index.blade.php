@@ -82,16 +82,17 @@
                 <option value="">Toutes origines</option>
                 <option value="imported" @selected(request('origin_country') === 'imported')>Produit importé</option>
                 <option value="local" @selected(request('origin_country') === 'local')>Produit local</option>
-                @foreach(\App\Models\ImportCountry::activeOrdered()->get() as $country)
+                @foreach(\App\Models\ImportCountry::orderBy('sort_order')->orderBy('name')->get() as $country)
                     <option value="{{ $country->code }}" {{ request('origin_country') == $country->code ? 'selected' : '' }}>
-                        {{ $country->flag }} Grossiste {{ $country->name }}
+                        {{ $country->flag }} Grossiste {{ $country->name }}{{ $country->is_active ? '' : ' (masqué)' }}
                     </option>
                 @endforeach
             </select>
             @if(request()->boolean('asso') || \App\Support\AssoScope::active())
             <select name="asso_reference" class="px-4 py-2 bg-dark-50 border border-dark-300 text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
                 <option value="">Toutes références</option>
-                <option value="none" @selected(request('asso_reference') === 'none')>Sans référence</option>
+                <option value="any" @selected(request('asso_reference') === 'any')>Référencés</option>
+                <option value="none" @selected(request('asso_reference') === 'none')>Non référencés (hors CJ)</option>
                 @foreach(\App\Models\AssoProductReference::orderBy('name')->get() as $reference)
                     <option value="{{ $reference->id }}" @selected((string) request('asso_reference') === (string) $reference->id)>{{ $reference->name }}</option>
                 @endforeach
@@ -101,10 +102,10 @@
             @endif
             <button type="submit" class="px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg hover:shadow-lg transition-all"><i class="fas fa-filter mr-2"></i>Filtrer</button>
         </form>
-        @if($assoReference || request('asso_reference') === 'none')
+        @if($assoReference || in_array(request('asso_reference'), ['none', 'any'], true))
         <p class="mt-4 text-sm text-gray-300">
             <i class="fas fa-barcode mr-1 text-primary-400"></i>
-            {{ $assoReference ? 'Produits de la référence '.$assoReference->name : 'Produits ASSO sans référence' }}
+            {{ $assoReference ? 'Produits de la référence '.$assoReference->name : (request('asso_reference') === 'any' ? 'Produits ASSO référencés' : 'Produits ASSO sans référence (hors CJ)') }}
             <a href="{{ request()->fullUrlWithoutQuery(['asso_reference', 'page']) }}" class="ml-2 text-primary-400 hover:text-primary-300">Retirer ce filtre</a>
         </p>
         @endif
