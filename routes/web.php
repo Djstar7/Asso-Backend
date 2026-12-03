@@ -181,6 +181,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/listings/bulk-lands', [$c, 'bulkLands'])->name('listings.bulk-lands');
             Route::delete('/listings', [$c, 'bulkDestroy'])->name('listings.bulk-destroy');
             Route::post('/listings/bulk-archive', [$c, 'bulkArchive'])->name('listings.bulk-archive');
+            Route::post('/listings/bulk-publish', [$c, 'bulkPublish'])->name('listings.bulk-publish');
             Route::get('/listings/{listing}', [$c, 'edit'])->name('listings.edit');
             Route::put('/listings/{listing}', [$c, 'update'])->name('listings.update');
             Route::delete('/listings/{listing}', [$c, 'destroy'])->name('listings.destroy');

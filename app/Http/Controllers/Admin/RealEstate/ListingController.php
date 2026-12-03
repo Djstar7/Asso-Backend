@@ -179,19 +179,63 @@ class ListingController extends Controller
 
     public function approve(Listing $listing)
     {
-        if (! $listing->isManagedByCabinet() && $listing->owner?->landlord_verification_status !== 'verified') {
-            return back()->with('error', "Le profil du bailleur n'est pas encore vérifié : validez d'abord ses pièces.");
-        }
-        if (! $this->pricing->commissionCabinet($listing)?->user || ($listing->isManagedByCabinet() && ! $listing->cabinet?->user)) {
-            return back()->with('error', 'Un cabinet partenaire actif avec un compte bénéficiaire est obligatoire.');
-        }
-        $missing = $this->editor->missingForSubmission($listing);
-        if ($missing) {
-            return back()->with('error', 'Annonce incomplète : '.implode(', ', array_map(fn ($m) => __("real_estate.missing.$m"), $missing)).'.');
+        if ($blocker = $this->publishBlocker($listing)) {
+            return back()->with('error', $blocker);
         }
         $this->reviews->reviewListing($listing, true);
 
         return back()->with('success', 'Annonce publiée.');
+    }
+
+    /** Publication multiple : chaque annonce passe les mêmes contrôles que « Publier ». */
+    public function bulkPublish(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', Rule::exists('real_estate_listings', 'id')->whereNull('deleted_at')],
+        ]);
+
+        $published = 0;
+        $skipped = [];
+        $listings = Listing::with(['owner', 'cabinet.user', 'units', 'media', 'tourRooms.media'])
+            ->whereIn('id', $data['ids'])->orderBy('id')->get();
+        foreach ($listings as $listing) {
+            if ($listing->status === Listing::STATUS_PUBLISHED) {
+                continue;
+            }
+            $blocker = $listing->status === Listing::STATUS_ARCHIVED
+                ? 'annonce archivée, désarchivez-la d\'abord.'
+                : $this->publishBlocker($listing);
+            if ($blocker) {
+                $skipped[] = $listing->reference.' : '.$blocker;
+
+                continue;
+            }
+            $this->reviews->reviewListing($listing, true);
+            $published++;
+        }
+
+        // Le bandeau du back-office n'affiche qu'un message : tout est regroupé.
+        return $skipped
+            ? back()->with('error', "$published annonce(s) publiée(s). ".count($skipped).' non publiée(s) — '.implode(' | ', $skipped))
+            : back()->with('success', "$published annonce(s) publiée(s).");
+    }
+
+    /** Raison qui empêche la publication, ou null si l'annonce peut être publiée. */
+    private function publishBlocker(Listing $listing): ?string
+    {
+        if (! $listing->isManagedByCabinet() && $listing->owner?->landlord_verification_status !== 'verified') {
+            return "Le profil du bailleur n'est pas encore vérifié : validez d'abord ses pièces.";
+        }
+        if (! $this->pricing->commissionCabinet($listing)?->user || ($listing->isManagedByCabinet() && ! $listing->cabinet?->user)) {
+            return 'Un cabinet partenaire actif avec un compte bénéficiaire est obligatoire.';
+        }
+        $missing = $this->editor->missingForSubmission($listing);
+        if ($missing) {
+            return 'Annonce incomplète : '.implode(', ', array_map(fn ($m) => __("real_estate.missing.$m"), $missing)).'.';
+        }
+
+        return null;
     }
 
     public function reject(Request $request, Listing $listing)
