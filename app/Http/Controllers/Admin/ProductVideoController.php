@@ -95,6 +95,10 @@ class ProductVideoController extends Controller
             return;
         }
         if ($video->product_id === null) {
+            // Vidéo d'une publicité : visible et modifiable par qui gère les publicités.
+            if ($video->banner()->exists() && $user->canAccessAdminRoute('admin.banners.update')) {
+                return;
+            }
             abort_unless((int) $video->uploaded_by === $user->id, 404);
 
             return;

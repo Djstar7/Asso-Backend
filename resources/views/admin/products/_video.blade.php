@@ -9,7 +9,11 @@
     identifiant (video_id) est envoyé avec le produit.
 --}}
 @php
-    $currentVideo = isset($product) ? $product->video : null;
+    // Réutilisé par les publicités : elles passent leur propre vidéo et leurs textes.
+    $currentVideo = $currentVideo ?? (isset($product) ? $product->video : null);
+    $videoTitle ??= 'Vidéo de présentation';
+    $videoHint ??= 'Lue en boucle et sans le son sur la carte du produit, avec le son sur la fiche produit. Format vertical (filmé au téléphone) conseillé';
+    $videoFrameRatio ??= '9 / 16';
     $currentVideoData = $currentVideo ? [
         'id' => $currentVideo->id,
         'status' => $currentVideo->status,
@@ -29,12 +33,11 @@
 
     <h3 class="text-lg font-bold text-white mb-1 flex items-center">
         <i class="fas fa-video text-primary-500 mr-2"></i>
-        Vidéo de présentation
+        {{ $videoTitle }}
         <span class="ml-2 text-sm text-gray-400 font-normal">(optionnelle)</span>
     </h3>
     <p class="text-xs text-gray-400 mb-3">
-        Lue en boucle et sans le son sur la carte du produit, avec le son sur la fiche produit.
-        Format vertical (filmé au téléphone) conseillé · {{ \App\Models\ProductVideo::MAX_SIZE_MB }} Mo max.
+        {{ $videoHint }} · {{ \App\Models\ProductVideo::MAX_SIZE_MB }} Mo max.
     </p>
 
     <input type="hidden" name="video_id" id="vm_video_id" value="{{ old('video_id') }}">
@@ -42,7 +45,7 @@
 
     <div class="flex gap-4 items-start">
         {{-- Aperçu au format téléphone --}}
-        <div id="vm_frame" class="relative w-28 shrink-0 rounded-lg overflow-hidden bg-dark-50 border border-dark-300 hidden" style="aspect-ratio: 9 / 16;">
+        <div id="vm_frame" class="relative {{ $videoFrameRatio === '9 / 16' ? 'w-28' : 'w-56' }} shrink-0 rounded-lg overflow-hidden bg-dark-50 border border-dark-300 hidden" style="aspect-ratio: {{ $videoFrameRatio }};">
             <video id="vm_player" class="w-full h-full object-cover" muted loop playsinline></video>
             <span id="vm_duration" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] hidden"></span>
         </div>
