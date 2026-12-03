@@ -461,6 +461,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/legal-pages/{legalPage}/document', [LegalPageController::class, 'uploadDocument'])->name('legal-pages.document');
 
         // Banners
+        Route::get('/banners/targets', [BannerController::class, 'targets'])->name('banners.targets');
         Route::resource('banners', BannerController::class);
         Route::patch('/banners/{banner}/toggle-status', [BannerController::class, 'toggleStatus'])->name('banners.toggle-status');
 

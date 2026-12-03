@@ -75,7 +75,7 @@ return [
             'categories' => 'Catégories',
             'import_countries' => 'Pays importés',
             'packages' => 'Forfaits',
-            'banners' => 'Bannières',
+            'banners' => 'Publicités (affiches et vidéos promo)',
             'announcements' => 'Annonces',
             'legal_pages' => 'Pages légales',
         ],
@@ -141,7 +141,8 @@ return [
         'admin.products.destroy' => 'products.delete',
         'admin.products.toggle-status' => 'products.toggle_visibility',
         'admin.categories.subcategories' => ['products.create', 'products.update'],
-        'admin.product-videos.*' => ['products.create', 'products.update'],
+        // Les publicités vidéo passent par le même envoi par morceaux.
+        'admin.product-videos.*' => ['products.create', 'products.update', 'banners'],
 
         // Sections
         'admin.dashboard' => 'dashboard',

@@ -66,6 +66,12 @@ class ProductVideo extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /** Publicité qui utilise cette vidéo (vidéo sans produit). */
+    public function banner(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Banner::class, 'video_id');
+    }
+
     public function scopeReady(Builder $query): Builder
     {
         return $query->where('status', self::READY);
