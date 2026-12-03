@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTranslations;
+use App\Models\RealEstate\Cabinet;
+use App\Models\RealEstate\Listing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,9 +36,10 @@ class Banner extends Model
     /** Destinations au toucher, avec leur libellé admin. */
     public const TARGETS = [
         'none' => 'Aucune (pub seule)',
-        'product' => 'Produit',
+        'product' => 'Produit à commander',
         'shop' => 'Boutique',
-        'immo_listing' => 'Annonce immobilière',
+        'immo_home' => 'Rubrique Immobilier (sa page d’accueil)',
+        'immo_listing' => 'Annonce immobilière précise (terrain, maison, location)',
         'immo_cabinet' => 'Cabinet immobilier',
         'url' => 'Lien web',
     ];
@@ -75,6 +78,37 @@ class Banner extends Model
         'impressions_count' => 'integer',
         'clicks_count' => 'integer',
     ];
+
+    /**
+     * Fiches d'un type de destination que l'app sait ouvrir : produit
+     * commandable (voir Product::openableInApp), boutique ouverte au public,
+     * annonce publiée, cabinet non supprimé.
+     */
+    public static function targetQuery(string $type): ?Builder
+    {
+        return match ($type) {
+            'product' => Product::query()->openableInApp(),
+            'shop' => Shop::query()->publiclyVisible(),
+            'immo_listing' => Listing::query()->published(),
+            'immo_cabinet' => Cabinet::query(),
+            default => null,
+        };
+    }
+
+    /**
+     * La destination s'ouvre-t-elle encore dans l'app ? Une pub dont le
+     * produit n'est plus commandable (ou l'annonce plus publiée) n'est plus
+     * servie : un toucher ne doit jamais mener à une impasse.
+     */
+    public function targetAvailable(): bool
+    {
+        if (! in_array($this->target_type, self::TARGETS_WITH_ID, true)) {
+            return true;
+        }
+
+        return (bool) $this->target_id
+            && (bool) self::targetQuery($this->target_type)?->whereKey($this->target_id)->exists();
+    }
 
     public function video(): BelongsTo
     {
@@ -128,6 +162,9 @@ class Banner extends Model
         }
         if ($this->isVideo() && ! $this->video?->isReady()) {
             return 'processing';
+        }
+        if (! $this->targetAvailable()) {
+            return 'target_unavailable';
         }
 
         return 'live';

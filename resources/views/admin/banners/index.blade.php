@@ -6,6 +6,7 @@
         'live' => ['En cours', 'bg-green-500/20 text-green-300 border-green-500/50'],
         'scheduled' => ['Programmée', 'bg-blue-500/20 text-blue-300 border-blue-500/50'],
         'processing' => ['Vidéo en préparation', 'bg-yellow-500/20 text-yellow-300 border-yellow-500/50'],
+        'target_unavailable' => ['Destination indisponible', 'bg-red-500/20 text-red-300 border-red-500/50'],
         'ended' => ['Terminée', 'bg-gray-500/20 text-gray-400 border-gray-500/50'],
         'inactive' => ['Désactivée', 'bg-gray-500/20 text-gray-400 border-gray-500/50'],
     ];
