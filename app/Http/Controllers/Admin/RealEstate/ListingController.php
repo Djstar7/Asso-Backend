@@ -247,6 +247,39 @@ class ListingController extends Controller
             ->with('success', "$count annonce(s) supprimée(s). Les réservations et paiements existants sont conservés.");
     }
 
+    /** Archive la sélection, ou la remet en brouillon (« restore »). */
+    public function bulkArchive(Request $request)
+    {
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(['archive', 'restore'])],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', Rule::exists('real_estate_listings', 'id')->whereNull('deleted_at')],
+        ]);
+        $archive = $data['mode'] === 'archive';
+
+        $count = DB::transaction(function () use ($data, $archive) {
+            $listings = Listing::whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            if ($listings->count() !== count($data['ids'])) {
+                throw ValidationException::withMessages(['ids' => 'Certaines annonces ne sont plus disponibles. Actualisez la liste.']);
+            }
+            $changed = 0;
+            foreach ($listings as $listing) {
+                $isArchived = $listing->status === Listing::STATUS_ARCHIVED;
+                if ($archive === $isArchived) {
+                    continue; // déjà dans l'état demandé
+                }
+                $listing->update(['status' => $archive ? Listing::STATUS_ARCHIVED : Listing::STATUS_DRAFT]);
+                $changed++;
+            }
+
+            return $changed;
+        });
+
+        return back()->with('success', $archive
+            ? "$count annonce(s) archivée(s). Elles ne sont plus visibles dans l'application."
+            : "$count annonce(s) désarchivée(s) et remise(s) en brouillon.");
+    }
+
     private function deleteListings(array $ids): int
     {
         return DB::transaction(function () use ($ids) {
