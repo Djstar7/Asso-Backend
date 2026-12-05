@@ -39,6 +39,7 @@ class Banner extends Model
         'product' => 'Produit à commander',
         'shop' => 'Boutique',
         'immo_home' => 'Rubrique Immobilier (sa page d’accueil)',
+        'diaspo_home' => 'Rubrique Diaspo (sa page d’accueil)',
         'immo_listing' => 'Annonce immobilière précise (terrain, maison, location)',
         'immo_cabinet' => 'Cabinet immobilier',
         'url' => 'Lien web',

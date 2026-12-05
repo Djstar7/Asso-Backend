@@ -402,6 +402,25 @@ class BannerCampaignTest extends TestCase
             ->assertJsonPath('banners.0.target_id', null);
     }
 
+    public function test_une_pub_peut_ouvrir_la_rubrique_diaspo(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('diaspo.jpg'),
+                'target_type' => 'diaspo_home',
+                'target_id' => 42,
+                'link' => 'https://example.com',
+            ]))
+            ->assertRedirect(route('admin.banners.index'));
+
+        $banner = Banner::sole();
+        $this->assertNull($banner->target_id);
+        $this->assertNull($banner->link);
+        $this->getJson('/api/v1/banners')
+            ->assertJsonPath('banners.0.target_type', 'diaspo_home')
+            ->assertJsonPath('banners.0.target_id', null);
+    }
+
     public function test_l_ancienne_route_sans_emplacement_reste_compatible(): void
     {
         $this->banner(['link' => 'https://asso.example/promo', 'target_type' => 'url']);
