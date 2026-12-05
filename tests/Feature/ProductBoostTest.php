@@ -287,6 +287,9 @@ class ProductBoostTest extends TestCase
         $this->productFor($vendor);
 
         $sponsoredProduct = $this->productFor($vendor);
+        // Plus ancien que les deux autres : hors de la 1re page organique, il n'y
+        // revient que comme annonce (le fil départage les dates égales par id).
+        $sponsoredProduct->forceFill(['created_at' => now()->subDay()])->saveQuietly();
         $boost = $service->startCampaign($vendor, $sponsoredProduct, $this->boostPackage(reach: 100));
 
         $response = $this->getJson('/api/v1/products?per_page=2');

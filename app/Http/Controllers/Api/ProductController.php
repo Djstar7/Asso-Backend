@@ -98,8 +98,23 @@ class ProductController extends Controller
         } elseif ($sortBy === 'price') {
             $query->orderByRaw('COALESCE(price_xaf, price) ' . $sortOrder);
         } else {
+            // Fil de l'accueil (catalogue entier, plus récents d'abord) : les produits des
+            // catégories mises en tête par l'admin passent avant les autres, dans l'ordre
+            // de leur position ; la date ne départage qu'à l'intérieur de chaque groupe.
+            $column = in_array($sortBy, ['created_at', 'name'], true) ? $sortBy : 'created_at';
+            $isHomeFeed = $column === 'created_at' && $sortOrder === 'desc' && $search === ''
+                && ! $request->filled('category_id') && ! $request->filled('subcategory_id')
+                && ! $request->filled('shop_id') && ! $request->filled('origin_country')
+                && ! $request->boolean('library');
+            if ($isHomeFeed) {
+                Category::orderByHomePosition($query);
+            }
             // Colonne libre côté client : une valeur inconnue faisait échouer la requête.
-            $query->orderBy(in_array($sortBy, ['created_at', 'name'], true) ? $sortBy : 'created_at', $sortOrder);
+            $query->orderBy($column, $sortOrder);
+            if ($isHomeFeed) {
+                // Départage stable : aucun produit répété ni sauté d'une page à l'autre.
+                $query->orderBy('products.id', 'desc');
+            }
         }
 
         // Paginate

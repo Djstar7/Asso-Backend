@@ -28,6 +28,9 @@ class CategoryController extends Controller
             ->with(['subcategories' => function ($q) use ($localOnly) {
                 $q->withCount(['products' => $localOnly]);
             }])
+            // Catégories en tête de l'accueil d'abord, dans l'ordre choisi par l'admin.
+            ->orderByRaw('home_position IS NULL')
+            ->orderBy('home_position')
             ->orderBy('name')
             ->get();
 
@@ -41,6 +44,7 @@ class CategoryController extends Controller
                 'description' => $cat->description,
                 'svg_icon' => $cat->svg_icon,
                 'is_library' => (bool) $cat->is_library,
+                'home_position' => $cat->home_position,
                 'products_count' => $cat->products_count,
                 'subcategories' => $cat->subcategories->map(fn($sub) => [
                     'id' => $sub->id,
