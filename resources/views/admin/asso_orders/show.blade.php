@@ -137,6 +137,8 @@
         </div>
 
         <div class="space-y-6">
+            @include('admin.orders._wait_notice', ['section' => 'asso-orders'])
+
             <!-- Montants -->
             <div class="{{ $card }} text-sm text-gray-300 space-y-2">
                 <h2 class="text-lg font-semibold text-white mb-2"><i class="fas fa-file-invoice-dollar mr-2 text-primary-400"></i>Montants</h2>

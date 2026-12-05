@@ -94,6 +94,8 @@
         </div>
 
         <div class="space-y-6">
+            @include('admin.orders._wait_notice', ['section' => 'deposit-orders'])
+
             <!-- Client & récupération -->
             <div class="bg-dark-100 rounded-xl border border-dark-200 p-6 text-sm space-y-2">
                 <h2 class="text-lg font-semibold text-white mb-2">Client</h2>

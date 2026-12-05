@@ -460,6 +460,12 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** Messages « merci de patienter » envoyés au client depuis le back-office. */
+    public function waitNotices(): HasMany
+    {
+        return $this->hasMany(OrderWaitNotice::class);
+    }
+
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(OrderTrackingEvent::class)->orderBy('occurred_at')->orderBy('id');
