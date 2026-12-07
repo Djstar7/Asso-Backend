@@ -35,7 +35,7 @@
                 <table class="w-full text-sm">
                     <thead class="text-left text-xs uppercase text-gray-500">
                         <tr>
-                            <th class="py-2 pr-2"></th>
+                            <th class="py-2 pr-2"><input id="select-all-products" type="checkbox" class="rounded bg-dark-200" aria-label="Sélectionner tous les produits affichés"></th>
                             <th class="py-2 pr-4">Produit</th>
                             <th class="py-2 pr-4">Statut</th>
                             <th class="py-2 pr-4">Coût CJ + transport</th>
@@ -49,13 +49,14 @@
                             @php($product = $row->product)
                             <tr class="align-top">
                                 <td class="py-2 pr-2">
-                                    @if($row->status === 'imported' && $product && $product->status !== 'active')
-                                        <input type="checkbox" name="ids[]" value="{{ $row->id }}" form="publish-form" class="rounded bg-dark-200">
+                                    @if($product && ($row->status === 'imported' || $product->status === 'active'))
+                                        <input type="checkbox" name="ids[]" value="{{ $row->id }}" form="publish-form" data-active="{{ $product->status === 'active' ? '1' : '0' }}" class="rounded bg-dark-200" aria-label="Sélectionner {{ $row->name }}">
                                     @endif
                                 </td>
                                 <td class="py-2 pr-4">
                                     <p class="text-gray-200">{{ \Illuminate\Support\Str::limit($row->name, 80) }}</p>
                                     <p class="text-xs text-gray-500">{{ $row->external_sku ?? $row->external_id }}</p>
+                                    <a href="{{ route('admin.suppliers.cj.products.show', $row) }}" class="text-xs text-primary-400 hover:text-primary-300">Voir les détails</a>
                                 </td>
                                 <td class="py-2 pr-4">
                                     <span class="text-xs px-2 py-1 rounded {{ $row->status === 'imported' ? 'bg-green-900/40 text-green-300' : ($row->status === 'pending' ? 'bg-dark-200 text-gray-300' : 'bg-yellow-900/40 text-yellow-300') }}">{{ $row->statusLabel() }}</span>
@@ -79,6 +80,10 @@
                                 <td class="py-2">
                                     <form action="{{ route('admin.suppliers.cj.retry', $row) }}" method="POST">
                                         @csrf
+                                        @if($row->status === \App\Models\SupplierProduct::UNMAPPED)
+                                            <label class="block text-xs text-gray-400 mb-1">Catégorie ASSO pour ce produit</label>
+                                            @include('admin.suppliers._target_select', ['placeholder' => '— Utiliser la correspondance —'])
+                                        @endif
                                         <button class="text-xs text-gray-300 hover:text-white" title="Réimporter depuis CJ"><i class="fas fa-rotate mr-1"></i>Réimporter</button>
                                     </form>
                                 </td>
@@ -88,10 +93,35 @@
                 </table>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-4 mt-4">
-                <button type="submit" form="publish-form" class="px-4 py-2 text-sm bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg"><i class="fas fa-eye mr-1"></i>Publier la sélection</button>
+                <div class="flex gap-2">
+                    <button id="publish-selection" type="submit" form="publish-form" disabled class="px-4 py-2 text-sm bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"><i class="fas fa-eye mr-1"></i>Publier la sélection</button>
+                    <button id="unpublish-selection" type="submit" form="publish-form" formaction="{{ route('admin.suppliers.cj.unpublish') }}" disabled class="px-4 py-2 text-sm bg-dark-200 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"><i class="fas fa-eye-slash mr-1"></i>Retirer de la vente</button>
+                </div>
                 <div>{{ $products->links() }}</div>
             </div>
         @endif
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const publishButton = document.getElementById('publish-selection');
+    if (publishButton) {
+        const checkboxes = document.querySelectorAll('input[name="ids[]"][form="publish-form"]');
+        const selectAll = document.getElementById('select-all-products');
+        const unpublishButton = document.getElementById('unpublish-selection');
+        const updatePublishButton = () => {
+            const selected = Array.from(checkboxes).filter(checkbox => checkbox.checked);
+            publishButton.disabled = !selected.some(checkbox => checkbox.dataset.active === '0');
+            unpublishButton.disabled = !selected.some(checkbox => checkbox.dataset.active === '1');
+            selectAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+            selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+            selectAll.disabled = checkboxes.length === 0;
+        };
+        selectAll.addEventListener('change', () => { checkboxes.forEach(checkbox => { checkbox.checked = selectAll.checked; }); updatePublishButton(); });
+        checkboxes.forEach(checkbox => checkbox.addEventListener('change', updatePublishButton));
+        updatePublishButton();
+    }
+</script>
+@endpush

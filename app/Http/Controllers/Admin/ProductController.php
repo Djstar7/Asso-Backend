@@ -82,12 +82,15 @@ class ProductController extends Controller
                     ->where('is_local_made', $origin['is_local_made']);
         }
 
-        // Référence ASSO : une référence précise, ou « none » pour les produits ASSO sans référence.
+        // Référence ASSO : une référence précise, « any » (référencés) ou « none » (non
+        // référencés). Les produits fournisseur (CJ) n'ont pas de référence : exclus des deux.
         if ($request->filled('asso_reference')) {
-            $request->input('asso_reference') === 'none'
-                ? $query->whereNull('asso_product_reference_id')
-                    ->whereIn('shop_id', Shop::where('user_id', \App\Support\AssoScope::ownerId())->select('id'))
-                : $query->where('asso_product_reference_id', (int) $request->input('asso_reference'));
+            match ($request->input('asso_reference')) {
+                'none' => $query->whereNull('asso_product_reference_id')->notFromSupplier()
+                    ->whereIn('shop_id', Shop::where('user_id', \App\Support\AssoScope::ownerId())->select('id')),
+                'any' => $query->whereNotNull('asso_product_reference_id'),
+                default => $query->where('asso_product_reference_id', (int) $request->input('asso_reference')),
+            };
         }
 
         // Filter wholesale only
@@ -107,7 +110,7 @@ class ProductController extends Controller
             ->orderBy('name')->get();
         $categories = Category::where('is_library', false)->orderBy('name')->get();
 
-        $assoReference = $request->filled('asso_reference') && $request->input('asso_reference') !== 'none'
+        $assoReference = $request->filled('asso_reference') && ! in_array($request->input('asso_reference'), ['none', 'any'], true)
             ? \App\Models\AssoProductReference::find((int) $request->input('asso_reference'))
             : null;
 
@@ -329,7 +332,9 @@ class ProductController extends Controller
         $shops = Shop::where('status', 'active')->orderBy('name')->get();
         $categories = Category::where('is_library', $libraryMode)->orderBy('name')->get();
         $subcategories = Subcategory::with('category')->orderBy('name')->get();
-        $importCountries = ImportCountry::activeOrdered()->get();
+        // Le pays du produit reste proposé même désactivé : sinon l'enregistrer lui ferait perdre son origine.
+        $importCountries = ImportCountry::where(fn ($q) => $q->where('is_active', true)->orWhere('code', $product->origin_country))
+            ->orderBy('sort_order')->orderBy('name')->get();
         $currencies = Currency::active()->orderBy('code')->get();
         // Admin seulement : rattacher la fiche à un gestionnaire (seul lui la verra).
         $managers = $request->user()->isAdmin()

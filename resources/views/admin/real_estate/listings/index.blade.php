@@ -106,6 +106,12 @@
     <form id="bulk-delete-listings" method="POST" action="{{ route('admin.real-estate.listings.bulk-archive') }}"
           class="mb-4 flex items-center gap-3 flex-wrap">
         @csrf
+        <button type="submit" formaction="{{ route('admin.real-estate.listings.bulk-publish') }}" :disabled="selected.length === 0" disabled
+                data-confirm="Publier les annonces sélectionnées ? Elles seront visibles dans l'application."
+                :data-confirm="'Publier les ' + selected.length + ' annonce(s) sélectionnée(s) ? Elles seront visibles dans l\'application. Les annonces incomplètes seront ignorées.'"
+                class="px-4 py-2 border border-green-500/50 text-green-300 rounded-lg hover:bg-green-500/10 disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fas fa-check-circle mr-2"></i>Publier la sélection
+        </button>
         <button type="submit" name="mode" value="archive" :disabled="selected.length === 0" disabled
                 data-confirm="Archiver les annonces sélectionnées ? Elles ne seront plus visibles dans l'application."
                 :data-confirm="'Archiver les ' + selected.length + ' annonce(s) sélectionnée(s) ? Elles ne seront plus visibles dans l\'application.'"

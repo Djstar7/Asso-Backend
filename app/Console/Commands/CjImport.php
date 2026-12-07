@@ -27,7 +27,7 @@ class CjImport extends Command
         {--category= : Identifiant de catégorie CJ (3e niveau)}
         {--min-price= : Prix CJ minimal (USD)}
         {--max-price= : Prix CJ maximal (USD)}
-        {--asso-category= : Catégorie ASSO si la catégorie CJ n\'est pas reliée}
+        {--asso-category= : Catégorie ASSO prioritaire sur la correspondance CJ}
         {--asso-subcategory= : Sous-catégorie ASSO correspondante}
         {--limit=100 : Nombre maximal de produits}
         {--pid=* : Identifiant(s) produit CJ précis}

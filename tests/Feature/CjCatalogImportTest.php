@@ -199,6 +199,38 @@ class CjCatalogImportTest extends TestCase
         $this->assertStringContainsString('Material: Cotton', (string) $product->getTranslation('characteristics', 'en'));
     }
 
+    public function test_manual_category_overrides_mapping_and_survives_reimport(): void
+    {
+        SupplierCategory::create(['supplier_id' => $this->cj->id, 'external_id' => 'CAT-3', 'name' => 'Hoodies', 'path' => 'Hoodies',
+            'category_id' => $this->category->id, 'subcategory_id' => $this->subcategory->id]);
+        $other = Category::create(['name' => 'Maison', 'name_en' => 'Home', 'slug' => 'maison']);
+        $sub = Subcategory::create(['category_id' => $other->id, 'name' => 'Décoration', 'name_en' => 'Decor']);
+        $this->fakeCj($this->detail());
+
+        $row = $this->import($other->id, $sub->id);
+        $this->assertSame(SupplierProduct::IMPORTED, $row->status);
+        $product = Product::withoutGlobalScopes()->findOrFail($row->product_id);
+        $this->assertSame($other->id, $product->category_id);
+        $this->assertSame($sub->id, $product->subcategory_id);
+
+        $this->import();
+        $this->assertSame($other->id, $product->refresh()->category_id);
+        $this->assertSame($sub->id, $product->subcategory_id);
+    }
+
+    public function test_catalog_page_navigation_preserves_search_filters(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Http::fake([self::BASE.'product/listV2*' => Http::response($this->ok([
+            'pageNumber' => 3, 'totalPages' => 10, 'totalRecords' => 400, 'content' => [],
+        ]))]);
+
+        $this->actingAs($admin)->get('/admin/suppliers/cj/catalog?keyword=hoodie&min_price=2&page=3')
+            ->assertOk()->assertSee('Aller à la page')->assertSee('name="keyword" value="hoodie"', false)
+            ->assertSee('name="min_price" value="2"', false)->assertSee('max="10"', false);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'product/listV2') && (int) $request['page'] === 3 && $request['keyWord'] === 'hoodie');
+    }
+
     public function test_a_product_without_stock_or_with_auto_publish_off_stays_offline(): void
     {
         $variants = array_map(fn ($v) => ['inventories' => [['countryCode' => 'CN', 'totalInventory' => 0]]] + $v, $this->detail()['variants']);
@@ -317,12 +349,20 @@ class CjCatalogImportTest extends TestCase
         $this->fakeCj($this->detail());
         $row = $this->import($this->category->id);
         $this->actingAs($admin)->get('/admin/suppliers/cj/products?published=no')->assertOk()->assertSee('Cat Ear Hoody Coat')->assertSee('11 600 FCFA');
+        $this->actingAs($admin)->get("/admin/suppliers/cj/products/{$row->id}")->assertOk()
+            ->assertSee('Coût et prix de vente')->assertSee('Transport vers l’entrepôt')->assertSee('11 600 FCFA');
         $this->actingAs($admin)->post('/admin/suppliers/cj/products/publish', ['ids' => [$row->id]])->assertSessionHas('success', fn ($m) => str_contains($m, '1 fiche(s) publiée(s)'));
         $this->assertSame('active', Product::withoutGlobalScopes()->whereKey($row->product_id)->value('status'));
 
         // La fiche publiée s'ouvre dans l'application, avec ses déclinaisons, au prix FCFA.
         $this->getJson("/api/v1/products/{$row->product_id}")->assertOk()
             ->assertJsonFragment(['name' => 'Cat Ear Hoody Coat']);
+
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/unpublish', ['ids' => [$row->id]])
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '1 fiche(s) retirée(s)'));
+        $this->assertSame('inactive', Product::withoutGlobalScopes()->whereKey($row->product_id)->value('status'));
+        $this->assertDatabaseHas('supplier_products', ['id' => $row->id]);
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/unpublish', [])->assertSessionHasErrors('ids');
     }
 
     public function test_admin_maps_a_category(): void
@@ -336,6 +376,26 @@ class CjCatalogImportTest extends TestCase
 
         $other = Category::create(['name' => 'Autre', 'name_en' => 'Other', 'slug' => 'autre']);
         $this->actingAs($admin)->put("/admin/suppliers/cj/categories/{$category->id}", ['target' => $other->id.':'.$this->subcategory->id])->assertSessionHasErrors('target');
+    }
+
+    public function test_unmapped_product_can_be_retried_with_a_manual_category(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $row = SupplierProduct::create([
+            'supplier_id' => $this->cj->id, 'external_id' => 'UNMAPPED-1',
+            'name' => 'Produit sans catégorie', 'status' => SupplierProduct::UNMAPPED,
+        ]);
+
+        $this->actingAs($admin)->get('/admin/suppliers/cj/products')
+            ->assertOk()->assertSee('Catégorie ASSO pour ce produit')->assertSee('id="publish-selection"', false)->assertSee('disabled');
+        $this->actingAs($admin)->post("/admin/suppliers/cj/products/{$row->id}/retry", [
+            'target' => $this->category->id.':'.$this->subcategory->id,
+        ])->assertSessionHas('success');
+        Queue::assertPushed(ImportCjProductJob::class, fn ($job) => $job->pid === 'UNMAPPED-1'
+            && $job->categoryId === $this->category->id && $job->subcategoryId === $this->subcategory->id);
+
+        $this->actingAs($admin)->post('/admin/suppliers/cj/products/publish', [])->assertSessionHasErrors('ids');
     }
 
     public function test_managers_cannot_open_the_catalog(): void

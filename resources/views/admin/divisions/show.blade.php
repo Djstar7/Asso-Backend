@@ -18,7 +18,7 @@
             <h1 class="text-2xl font-bold text-white mt-2">{{ $division->name }}</h1>
             <p class="text-gray-400 mt-1">
                 @if($division->isRealEstate())
-                    Module Immobilier
+                    {{ collect($division->realEstateTypeKeys())->map(fn ($type) => \App\Models\Division::REAL_ESTATE_TYPES[$type] ?? $type)->implode(', ') }}
                 @else
                     {{ $division->categories->pluck('name')->implode(', ') ?: 'Aucune catégorie' }}
                 @endif

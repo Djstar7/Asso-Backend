@@ -145,14 +145,28 @@ class SupplierCatalogController extends Controller
             'cj' => $cj,
             'products' => $query->paginate(30)->withQueryString(),
             'counts' => SupplierProduct::where('supplier_id', $cj->id)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all(),
+            'targets' => $this->targets(),
         ]);
     }
 
-    public function retry(SupplierProduct $supplierProduct)
+    public function show(SupplierProduct $supplierProduct)
+    {
+        abort_unless($supplierProduct->supplier?->code === Supplier::CJ, 404);
+        $supplierProduct->load(['product.category', 'product.subcategory', 'variants']);
+
+        return view('admin.suppliers.product-detail', [
+            'row' => $supplierProduct,
+            'product' => $supplierProduct->product,
+            'cj' => $supplierProduct->supplier,
+        ]);
+    }
+
+    public function retry(Request $request, SupplierProduct $supplierProduct)
     {
         abort_unless($supplierProduct->supplier?->code === Supplier::CJ, 404);
         $product = $supplierProduct->product;
-        ImportCjProductJob::dispatch($supplierProduct->external_id, $product?->category_id, $product?->subcategory_id);
+        [$categoryId, $subcategoryId] = $this->parseTarget($request->input('target'));
+        ImportCjProductJob::dispatch($supplierProduct->external_id, $categoryId ?? $product?->category_id, $categoryId ? $subcategoryId : $product?->subcategory_id);
 
         return back()->with('success', 'Import relancé pour « '.$supplierProduct->name.' ».');
     }
@@ -167,7 +181,7 @@ class SupplierCatalogController extends Controller
         $published = 0;
         Product::withoutGlobalScopes()->whereIn('id', $productIds)->with('images')->get()
             ->each(function (Product $product) use (&$published) {
-                if ($product->images->isNotEmpty() && (float) $product->price > 0) {
+                if ($product->status !== 'active' && $product->images->isNotEmpty() && (float) $product->price > 0) {
                     $product->update(['status' => 'active']);
                     $published++;
                 }
@@ -175,7 +189,19 @@ class SupplierCatalogController extends Controller
 
         $skipped = count($data['ids']) - $published;
 
-        return back()->with('success', "{$published} fiche(s) publiée(s).".($skipped > 0 ? " {$skipped} ignorée(s) : import incomplet ou en erreur." : ''));
+        return back()->with('success', "{$published} fiche(s) publiée(s).".($skipped > 0 ? " {$skipped} ignorée(s) : déjà en ligne ou fiche non prête." : ''));
+    }
+
+    public function unpublish(Request $request)
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'required|integer']);
+        $cj = Supplier::forCode(Supplier::CJ);
+        $productIds = SupplierProduct::where('supplier_id', $cj->id)->whereIn('id', $data['ids'])
+            ->whereNotNull('product_id')->pluck('product_id');
+        $count = Product::withoutGlobalScopes()->whereIn('id', $productIds)->where('status', 'active')
+            ->update(['status' => 'inactive']);
+
+        return back()->with('success', "{$count} fiche(s) retirée(s) de la vente.");
     }
 
     /** Choix « catégorie » ou « catégorie > sous-catégorie » des formulaires. */

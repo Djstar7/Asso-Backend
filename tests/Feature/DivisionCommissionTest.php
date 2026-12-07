@@ -220,6 +220,7 @@ class DivisionCommissionTest extends TestCase
     public function test_real_estate_chief_earns_on_the_asso_share_of_reservations(): void
     {
         $immo = Division::create(['name' => 'Immobilier', 'type' => Division::TYPE_REAL_ESTATE]);
+        \Illuminate\Support\Facades\DB::table('division_real_estate_types')->insert(['division_id' => $immo->id, 'listing_type' => 'rent', 'created_at' => now()->subDay(), 'updated_at' => now()]);
         $estateChief = User::factory()->create(['role' => 'division_head', 'roles' => ['division_head']]);
         DivisionHead::create(['division_id' => $immo->id, 'user_id' => $estateChief->id, 'commission_rate' => 10, 'started_at' => now()->subDay()]);
 

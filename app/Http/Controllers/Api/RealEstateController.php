@@ -237,7 +237,7 @@ class RealEstateController extends Controller
         $data = $request->validate([
             'unit_id' => 'nullable|integer',
             'advance_months' => 'nullable|integer|min:1|max:36',
-            'quantity' => 'nullable|integer|min:1|max:1000',
+            'quantity' => 'nullable|integer|min:1|max:10000000',
             'whole' => 'nullable|boolean',
         ]);
         $listing = Listing::published()->with('units')->findOrFail($id);

@@ -297,6 +297,12 @@ class Product extends Model
         return $query->whereHas('category', fn ($c) => $c->where('is_library', true));
     }
 
+    /** Produits saisis par ASSO, hors produits importés d'un fournisseur (CJ…), qui n'ont pas de référence ASSO. */
+    public function scopeNotFromSupplier($query)
+    {
+        return $query->whereNotIn('products.id', SupplierProduct::whereNotNull('product_id')->select('product_id'));
+    }
+
     /** Catalogue général, sans les livres (sans catégorie : conservé). */
     public function scopeNotLibrary($query)
     {

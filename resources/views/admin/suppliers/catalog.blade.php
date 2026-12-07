@@ -47,7 +47,7 @@
                 <p class="text-sm text-gray-300">{{ number_format($result['total'], 0, ',', ' ') }} résultat(s) — page {{ $result['page'] }} / {{ max(1, $result['pages']) }}@if($result['total'] >= 6000) <span class="text-yellow-300">(CJ s'arrête à 6000 : affinez la recherche)</span>@endif</p>
                 <div class="flex flex-wrap gap-2 items-end">
                     <div class="w-80">
-                        <label class="block text-xs text-gray-400 mb-1">Catégorie ASSO si la catégorie CJ n'est pas reliée</label>
+                        <label class="block text-xs text-gray-400 mb-1">Catégorie ASSO pour tous les produits sélectionnés</label>
                         @include('admin.suppliers._target_select', ['placeholder' => '— Utiliser la correspondance —'])
                     </div>
                     <button type="submit" class="px-4 py-2 text-sm bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg"><i class="fas fa-file-import mr-1"></i>Importer la sélection</button>
@@ -55,6 +55,8 @@
             </div>
             @error('pids')<p class="text-sm text-red-300 mb-2">{{ $message }}</p>@enderror
             @error('target')<p class="text-sm text-red-300 mb-2">{{ $message }}</p>@enderror
+
+            <label class="flex items-center gap-2 text-sm text-gray-300 mb-4"><input id="select-all-catalog" type="checkbox" class="rounded bg-dark-200"> Sélectionner tous les produits affichés sur cette page</label>
 
             <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4">
                 @foreach($result['items'] as $item)
@@ -79,15 +81,45 @@
                 @endforeach
             </div>
 
-            <div class="flex justify-between mt-4 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm">
                 @if($result['page'] > 1)
                     <a class="text-primary-400" href="{{ request()->fullUrlWithQuery(['page' => $result['page'] - 1]) }}"><i class="fas fa-arrow-left mr-1"></i>Page précédente</a>
                 @else <span></span> @endif
+                <div class="flex items-center gap-2 text-gray-300">
+                    <label for="catalog-page">Aller à la page</label>
+                    <input form="catalog-page-form" id="catalog-page" name="page" type="number" min="1" max="{{ min(1000, max(1, $result['pages'])) }}" value="{{ $result['page'] }}" required class="w-20 px-2 py-1 bg-dark-200 rounded text-white">
+                    <button form="catalog-page-form" type="submit" class="px-3 py-1 bg-dark-200 rounded text-white">Aller</button>
+                </div>
                 @if($result['page'] < $result['pages'])
                     <a class="text-primary-400" href="{{ request()->fullUrlWithQuery(['page' => $result['page'] + 1]) }}">Page suivante<i class="fas fa-arrow-right ml-1"></i></a>
                 @endif
             </div>
         </form>
+        <form id="catalog-page-form" method="GET" action="{{ route('admin.suppliers.cj.catalog') }}">
+            @foreach($filters as $key => $value)
+                @if($key !== 'page' && $value !== null && $value !== '')
+                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                @endif
+            @endforeach
+        </form>
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const catalogSelectAll = document.getElementById('select-all-catalog');
+    if (catalogSelectAll) {
+        const catalogCheckboxes = document.querySelectorAll('input[name="pids[]"]');
+        const updateCatalogSelection = () => {
+            const count = Array.from(catalogCheckboxes).filter(checkbox => checkbox.checked).length;
+            catalogSelectAll.checked = catalogCheckboxes.length > 0 && count === catalogCheckboxes.length;
+            catalogSelectAll.indeterminate = count > 0 && count < catalogCheckboxes.length;
+            catalogSelectAll.disabled = catalogCheckboxes.length === 0;
+        };
+        catalogSelectAll.addEventListener('change', () => { catalogCheckboxes.forEach(checkbox => { checkbox.checked = catalogSelectAll.checked; }); updateCatalogSelection(); });
+        catalogCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateCatalogSelection));
+        updateCatalogSelection();
+    }
+</script>
+@endpush
