@@ -41,6 +41,8 @@ class BannerController extends Controller
             ->orderBy('position')
             ->orderByDesc('created_at')
             ->get()
+            // Produit plus commandable, annonce retirée… : la pub n'est plus servie.
+            ->filter(fn (Banner $banner) => $banner->targetAvailable())
             ->map(fn (Banner $banner) => $banner->toApi())
             ->filter()
             ->values();

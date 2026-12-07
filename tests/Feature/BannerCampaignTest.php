@@ -61,6 +61,24 @@ class BannerCampaignTest extends TestCase
         ]);
     }
 
+    private function product(array $attributes = []): \App\Models\Product
+    {
+        $vendor = User::factory()->create(['role' => 'vendeur']);
+        $shop = \App\Models\Shop::create(['user_id' => $vendor->id, 'name' => 'Boutique Wax', 'slug' => 'wax-'.uniqid(), 'status' => 'active', 'verified_at' => now()]);
+
+        return \App\Models\Product::create($attributes + [
+            'user_id' => $vendor->id,
+            'shop_id' => $shop->id,
+            'category_id' => \App\Models\Category::create(['name' => 'Mode', 'slug' => 'mode-'.uniqid()])->id,
+            'name' => 'Robe wax',
+            'slug' => 'robe-'.uniqid(),
+            'price' => 15000,
+            'currency' => 'XAF',
+            'stock' => 3,
+            'status' => 'active',
+        ]);
+    }
+
     private function form(array $overrides = []): array
     {
         return $overrides + [
@@ -126,7 +144,7 @@ class BannerCampaignTest extends TestCase
     public function test_l_admin_cree_une_pub_affiche_avec_pop_up_et_destination_boutique(): void
     {
         $vendor = User::factory()->create(['role' => 'vendeur']);
-        $shop = \App\Models\Shop::create(['user_id' => $vendor->id, 'name' => 'Boutique Noël', 'slug' => 'noel', 'status' => 'active']);
+        $shop = \App\Models\Shop::create(['user_id' => $vendor->id, 'name' => 'Boutique Noël', 'slug' => 'noel', 'status' => 'active', 'verified_at' => now()]);
 
         $this->actingAs($this->admin())
             ->post(route('admin.banners.store'), $this->form([
@@ -268,7 +286,7 @@ class BannerCampaignTest extends TestCase
     public function test_la_recherche_de_destination_trouve_par_nom_ou_numero(): void
     {
         $vendor = User::factory()->create(['role' => 'vendeur']);
-        $shop = \App\Models\Shop::create(['user_id' => $vendor->id, 'name' => 'Marché de Noël', 'slug' => 'marche', 'status' => 'active']);
+        $shop = \App\Models\Shop::create(['user_id' => $vendor->id, 'name' => 'Marché de Noël', 'slug' => 'marche', 'status' => 'active', 'verified_at' => now()]);
 
         $this->actingAs($this->admin())
             ->getJson(route('admin.banners.targets', ['type' => 'shop', 'q' => 'noël']))
@@ -278,6 +296,129 @@ class BannerCampaignTest extends TestCase
         $this->actingAs($this->admin())
             ->getJson(route('admin.banners.targets', ['type' => 'shop', 'q' => (string) $shop->id]))
             ->assertJsonPath('items.0.id', $shop->id);
+    }
+
+    public function test_une_pub_produit_ouvre_le_produit_a_commander(): void
+    {
+        $product = $this->product();
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.banners.targets', ['type' => 'product', 'q' => 'robe']))
+            ->assertOk()
+            ->assertJsonPath('items.0.id', $product->id)
+            ->assertJsonPath('items.0.label', "#{$product->id} · Robe wax · Boutique Wax · 15 000 XAF");
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('robe.jpg'),
+                'target_type' => 'product',
+                'target_id' => $product->id,
+            ]))
+            ->assertRedirect(route('admin.banners.index'));
+
+        $this->getJson('/api/v1/banners?placement=home_carousel')
+            ->assertJsonPath('banners.0.target_type', 'product')
+            ->assertJsonPath('banners.0.target_id', $product->id);
+    }
+
+    public function test_un_produit_non_commandable_n_est_ni_propose_ni_accepte(): void
+    {
+        $inactive = $this->product(['name' => 'Robe retirée', 'status' => 'inactive']);
+        $imported = $this->product(['name' => 'Robe importée', 'origin_country' => 'CN']);
+
+        foreach ([$inactive, $imported] as $product) {
+            $this->actingAs($this->admin())
+                ->getJson(route('admin.banners.targets', ['type' => 'product', 'q' => (string) $product->id]))
+                ->assertJsonCount(0, 'items');
+
+            $this->actingAs($this->admin())
+                ->post(route('admin.banners.store'), $this->form([
+                    'image' => UploadedFile::fake()->image('robe.jpg'),
+                    'target_type' => 'product',
+                    'target_id' => $product->id,
+                ]))
+                ->assertSessionHasErrors('target_id');
+        }
+
+        $this->assertSame(0, Banner::count());
+    }
+
+    public function test_la_pub_disparait_quand_son_produit_n_est_plus_commandable(): void
+    {
+        $product = $this->product();
+        $banner = $this->banner(['target_type' => 'product', 'target_id' => $product->id]);
+
+        $this->getJson('/api/v1/banners')->assertJsonCount(1, 'banners');
+
+        $product->update(['status' => 'inactive']);
+
+        $this->getJson('/api/v1/banners')->assertJsonCount(0, 'banners');
+        $this->assertSame('target_unavailable', $banner->fresh()->campaignStatus());
+        $this->actingAs($this->admin())->get(route('admin.banners.index'))->assertOk()->assertSee('Destination indisponible');
+    }
+
+    public function test_une_pub_terrain_n_accepte_qu_une_annonce_publiee(): void
+    {
+        $draft = \App\Models\RealEstate\Listing::create(['type' => 'land', 'title' => 'Terrain Kribi', 'city' => 'Kribi', 'status' => 'draft']);
+        $published = \App\Models\RealEstate\Listing::create(['type' => 'land', 'title' => 'Terrain Kribi bord de mer', 'city' => 'Kribi', 'status' => 'published']);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.banners.targets', ['type' => 'immo_listing', 'q' => 'kribi']))
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.id', $published->id);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('terrain.jpg'),
+                'placement' => 'immo_top',
+                'target_type' => 'immo_listing',
+                'target_id' => $draft->id,
+            ]))
+            ->assertSessionHasErrors('target_id');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('terrain.jpg'),
+                'placement' => 'immo_top',
+                'target_type' => 'immo_listing',
+                'target_id' => $published->id,
+            ]))
+            ->assertRedirect(route('admin.banners.index'));
+    }
+
+    public function test_une_pub_peut_ouvrir_la_rubrique_immobilier_sans_choisir_d_annonce(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('immo.jpg'),
+                'target_type' => 'immo_home',
+                'target_id' => 42,
+            ]))
+            ->assertRedirect(route('admin.banners.index'));
+
+        $this->assertNull(Banner::sole()->target_id);
+        $this->getJson('/api/v1/banners')
+            ->assertJsonPath('banners.0.target_type', 'immo_home')
+            ->assertJsonPath('banners.0.target_id', null);
+    }
+
+    public function test_une_pub_peut_ouvrir_la_rubrique_diaspo(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.banners.store'), $this->form([
+                'image' => UploadedFile::fake()->image('diaspo.jpg'),
+                'target_type' => 'diaspo_home',
+                'target_id' => 42,
+                'link' => 'https://example.com',
+            ]))
+            ->assertRedirect(route('admin.banners.index'));
+
+        $banner = Banner::sole();
+        $this->assertNull($banner->target_id);
+        $this->assertNull($banner->link);
+        $this->getJson('/api/v1/banners')
+            ->assertJsonPath('banners.0.target_type', 'diaspo_home')
+            ->assertJsonPath('banners.0.target_id', null);
     }
 
     public function test_l_ancienne_route_sans_emplacement_reste_compatible(): void

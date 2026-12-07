@@ -102,6 +102,11 @@
                 <i class="fas fa-hand-pointer text-primary-500 mr-2"></i>
                 Au toucher, ouvrir
             </h3>
+            <p class="text-xs text-gray-400 -mt-2 mb-4">
+                Choisissez ce que la pub met en avant : au toucher, l’app ouvre directement le produit (le client peut le commander),
+                l’annonce (terrain, maison…), la page Immobilier ou la page Diaspo. Seuls les produits commandables et les annonces publiées sont proposés ;
+                si la fiche n’est plus disponible, la pub est masquée automatiquement.
+            </p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label for="target_type" class="block text-sm font-medium text-gray-300 mb-2">Destination</label>

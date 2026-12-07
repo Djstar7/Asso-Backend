@@ -4,11 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
-use App\Models\Product;
 use App\Models\ProductVideo;
-use App\Models\RealEstate\Cabinet;
-use App\Models\RealEstate\Listing;
-use App\Models\Shop;
 use App\Services\SafeUpload;
 use App\Support\Translation\ContentLocale;
 use Illuminate\Http\JsonResponse;
@@ -111,19 +107,17 @@ class BannerController extends Controller
         $id = ctype_digit($q) ? (int) $q : null;
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
 
-        [$query, $column] = match ($data['type']) {
-            'product' => [Product::query(), 'name'],
-            'shop' => [Shop::query(), 'name'],
-            'immo_listing' => [Listing::query(), 'title'],
-            'immo_cabinet' => [Cabinet::query(), 'name'],
-        };
-
-        $items = $query
-            ->where(fn ($w) => $w->whereRaw("LOWER({$column}) LIKE ?", [mb_strtolower($like)])->when($id, fn ($w) => $w->orWhere('id', $id)))
+        // Seules les fiches que l'app sait ouvrir sont proposées (produit commandable, annonce publiée…).
+        $column = $data['type'] === 'immo_listing' ? 'title' : 'name';
+        $items = Banner::targetQuery($data['type'])
+            ->where(fn ($w) => $w->whereRaw("LOWER({$column}) LIKE ?", [mb_strtolower($like)])
+                ->when($data['type'] === 'immo_listing', fn ($w) => $w->orWhereRaw('LOWER(reference) LIKE ?', [mb_strtolower($like)]))
+                ->when($id, fn ($w) => $w->orWhere('id', $id)))
+            ->when($data['type'] === 'product', fn ($q) => $q->with('shop:id,name'))
             ->orderBy('id', 'desc')
             ->limit(15)
-            ->get(['id', $column])
-            ->map(fn ($m) => ['id' => $m->id, 'label' => "#{$m->id} · {$m->{$column}}"]);
+            ->get()
+            ->map(fn ($m) => ['id' => $m->id, 'label' => $this->describeTarget($data['type'], $m)]);
 
         return response()->json(['items' => $items]);
     }
@@ -165,7 +159,11 @@ class BannerController extends Controller
 
         if (in_array($validated['target_type'], Banner::TARGETS_WITH_ID, true)
             && $this->targetLabel($validated['target_type'], $validated['target_id']) === null) {
-            throw ValidationException::withMessages(['target_id' => 'Cette fiche n’existe plus.']);
+            throw ValidationException::withMessages(['target_id' => match ($validated['target_type']) {
+                'product' => 'Ce produit ne peut pas être commandé dans l’app (inactif, boutique non vérifiée ou importé hors gros).',
+                'immo_listing' => 'Cette annonce n’est pas publiée dans l’app.',
+                default => 'Cette fiche n’est pas visible dans l’app.',
+            }]);
         }
 
         return $validated;
@@ -245,20 +243,27 @@ class BannerController extends Controller
         return $video;
     }
 
+    /** Libellé de la destination si elle s'ouvre dans l'app, sinon null. */
     private function targetLabel(?string $type, ?int $id): ?string
     {
-        if (! $id) {
-            return null;
-        }
+        $model = $id && $type ? Banner::targetQuery($type)?->find($id) : null;
 
-        $name = match ($type) {
-            'product' => Product::whereKey($id)->value('name'),
-            'shop' => Shop::whereKey($id)->value('name'),
-            'immo_listing' => Listing::whereKey($id)->value('title'),
-            'immo_cabinet' => Cabinet::whereKey($id)->value('name'),
-            default => null,
+        return $model ? $this->describeTarget($type, $model) : null;
+    }
+
+    /** « #12 · Robe wax — Boutique Awa · 15 000 FCFA », « #4 · TER-0004 · Terrain Kribi ». */
+    private function describeTarget(string $type, $model): string
+    {
+        $parts = match ($type) {
+            'product' => [
+                $model->name,
+                $model->shop?->name,
+                $model->price !== null ? number_format((float) $model->price, 0, ',', ' ').' '.($model->currency ?: 'FCFA') : null,
+            ],
+            'immo_listing' => [$model->reference, $model->title],
+            default => [$model->name],
         };
 
-        return $name === null ? null : "#{$id} · {$name}";
+        return "#{$model->id} · ".implode(' · ', array_filter($parts, fn ($p) => $p !== null && $p !== ''));
     }
 }
