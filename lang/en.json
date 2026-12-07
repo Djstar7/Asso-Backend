@@ -546,6 +546,17 @@
             "title": "Payment refunded",
             "body": "Your payment for cancelled order #:order_number has been credited to your ASSO Wallet."
         },
+        "order_wait": {
+            "title": "Order #:order_number: thank you for your patience",
+            "preparing": "Your order is being prepared, please bear with us a little longer.",
+            "preparing_note": "Your order is being prepared, please bear with us a little longer. :note",
+            "on_the_way": "Your parcel is on its way and will arrive soon.",
+            "on_the_way_note": "Your parcel is on its way and will arrive soon. :note",
+            "carrier_delay": "A slight delay with the carrier or at customs, we are tracking your parcel.",
+            "carrier_delay_note": "A slight delay with the carrier or at customs, we are tracking your parcel. :note",
+            "awaiting_supplier": "Your order is waiting on the supplier, we will keep you posted.",
+            "awaiting_supplier_note": "Your order is waiting on the supplier, we will keep you posted. :note"
+        },
         "order_tracking": {
             "title": "Order #:order_number",
             "body": ":step.",

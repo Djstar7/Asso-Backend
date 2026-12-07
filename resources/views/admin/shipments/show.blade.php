@@ -51,6 +51,8 @@
 
         <!-- Détail -->
         <div class="space-y-6">
+            @include('admin.orders._wait_notice', ['section' => 'shipments'])
+
             <div class="bg-dark-100 rounded-xl border border-dark-200 p-6 text-sm text-gray-300 space-y-2">
                 <h2 class="text-lg font-semibold text-white mb-2">Livraison facturée</h2>
                 <div class="flex justify-between"><span>Mode</span><span class="text-white text-right">{{ $d['service_mode_label'] }}</span></div>

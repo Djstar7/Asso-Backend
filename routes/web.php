@@ -273,12 +273,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/shipments', [\App\Http\Controllers\Admin\ShipmentController::class, 'index'])->name('shipments.index');
         Route::get('/shipments/{order}', [\App\Http\Controllers\Admin\ShipmentController::class, 'show'])->name('shipments.show');
         Route::post('/shipments/{order}/steps', [\App\Http\Controllers\Admin\ShipmentController::class, 'addStep'])->name('shipments.step');
+        // « Prévenir le client » (merci de patienter), voir OrderWaitNoticeController.
+        Route::post('/shipments/{order}/wait-notice', [\App\Http\Controllers\Admin\OrderWaitNoticeController::class, 'store'])
+            ->defaults('section', 'shipments')->name('shipments.wait-notice');
 
         Route::post('/shipments/{order}/agency', [\App\Http\Controllers\Admin\DeliveryAgencyController::class, 'assign'])->name('shipments.agency');
 
         // Commandes en gros (Chine, Dubaï, Turquie → Douala → SOLEX)
         Route::get('/wholesale-orders', [\App\Http\Controllers\Admin\WholesaleOrderController::class, 'index'])->name('wholesale-orders.index');
         Route::get('/wholesale-orders/{order}', [\App\Http\Controllers\Admin\WholesaleOrderController::class, 'show'])->name('wholesale-orders.show');
+        // « Prévenir le client » (merci de patienter), voir OrderWaitNoticeController.
+        Route::post('/wholesale-orders/{order}/wait-notice', [\App\Http\Controllers\Admin\OrderWaitNoticeController::class, 'store'])
+            ->defaults('section', 'wholesale-orders')->name('wholesale-orders.wait-notice');
         Route::post('/wholesale-orders/{order}/confirm', [\App\Http\Controllers\Admin\WholesaleOrderController::class, 'confirm'])->name('wholesale-orders.confirm');
         Route::post('/wholesale-orders/{order}/collect-at-warehouse', [\App\Http\Controllers\Admin\WholesaleOrderController::class, 'collectAtWarehouse'])->name('wholesale-orders.collect-at-warehouse');
         Route::post('/wholesale-orders/{order}/reject', [\App\Http\Controllers\Admin\WholesaleOrderController::class, 'reject'])->name('wholesale-orders.reject');
@@ -286,16 +292,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Boutiques ASSO : ASSO confirme ou refuse les commandes de ses boutiques.
         Route::get('/asso-orders', [\App\Http\Controllers\Admin\AssoOrderController::class, 'index'])->name('asso-orders.index');
         Route::get('/asso-orders/{order}', [\App\Http\Controllers\Admin\AssoOrderController::class, 'show'])->name('asso-orders.show');
+        // « Prévenir le client » (merci de patienter), voir OrderWaitNoticeController.
+        Route::post('/asso-orders/{order}/wait-notice', [\App\Http\Controllers\Admin\OrderWaitNoticeController::class, 'store'])
+            ->defaults('section', 'asso-orders')->name('asso-orders.wait-notice');
         Route::post('/asso-orders/{order}/confirm', [\App\Http\Controllers\Admin\AssoOrderController::class, 'confirm'])->name('asso-orders.confirm');
         Route::post('/asso-orders/{order}/reject', [\App\Http\Controllers\Admin\AssoOrderController::class, 'reject'])->name('asso-orders.reject');
 
         // Commandes locales (produits fabriqués au Cameroun) : suivi.
         Route::get('/local-orders', [\App\Http\Controllers\Admin\LocalOrderController::class, 'index'])->name('local-orders.index');
         Route::get('/local-orders/{order}', [\App\Http\Controllers\Admin\LocalOrderController::class, 'show'])->name('local-orders.show');
+        // « Prévenir le client » (merci de patienter), voir OrderWaitNoticeController.
+        Route::post('/local-orders/{order}/wait-notice', [\App\Http\Controllers\Admin\OrderWaitNoticeController::class, 'store'])
+            ->defaults('section', 'local-orders')->name('local-orders.wait-notice');
 
         // Commandes avec acompte : vérification conjointe ASSO avant le solde
         Route::get('/deposit-orders', [\App\Http\Controllers\Admin\DepositOrderController::class, 'index'])->name('deposit-orders.index');
         Route::get('/deposit-orders/{order}', [\App\Http\Controllers\Admin\DepositOrderController::class, 'show'])->name('deposit-orders.show');
+        // « Prévenir le client » (merci de patienter), voir OrderWaitNoticeController.
+        Route::post('/deposit-orders/{order}/wait-notice', [\App\Http\Controllers\Admin\OrderWaitNoticeController::class, 'store'])
+            ->defaults('section', 'deposit-orders')->name('deposit-orders.wait-notice');
         Route::post('/deposit-orders/{order}/contact', [\App\Http\Controllers\Admin\DepositOrderController::class, 'contact'])->name('deposit-orders.contact');
         Route::post('/deposit-orders/{order}/validate', [\App\Http\Controllers\Admin\DepositOrderController::class, 'validateVerification'])->name('deposit-orders.validate');
         Route::post('/deposit-orders/{order}/issue', [\App\Http\Controllers\Admin\DepositOrderController::class, 'reportIssue'])->name('deposit-orders.issue');

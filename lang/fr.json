@@ -546,6 +546,17 @@
             "title": "Paiement remboursé",
             "body": "Votre paiement pour la commande annulée #:order_number a été crédité sur votre Wallet ASSO."
         },
+        "order_wait": {
+            "title": "Commande #:order_number : merci de patienter",
+            "preparing": "Votre commande est en préparation, merci de patienter un peu.",
+            "preparing_note": "Votre commande est en préparation, merci de patienter un peu. :note",
+            "on_the_way": "Votre colis est en route, il arrive bientôt.",
+            "on_the_way_note": "Votre colis est en route, il arrive bientôt. :note",
+            "carrier_delay": "Petit retard chez le transporteur ou en douane, nous suivons votre colis.",
+            "carrier_delay_note": "Petit retard chez le transporteur ou en douane, nous suivons votre colis. :note",
+            "awaiting_supplier": "Votre commande attend le fournisseur, nous vous tenons informé.",
+            "awaiting_supplier_note": "Votre commande attend le fournisseur, nous vous tenons informé. :note"
+        },
         "order_tracking": {
             "title": "Commande #:order_number",
             "body": ":step.",
