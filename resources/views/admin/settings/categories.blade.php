@@ -84,6 +84,12 @@
                                     <span class="px-2 py-1 bg-primary-500/20 text-primary-300 text-xs rounded-full font-medium">
                                         {{ $category->slug }}
                                     </span>
+                                    @if($category->home_position)
+                                        <span class="px-2 py-1 bg-yellow-500/20 text-yellow-300 text-xs rounded-full font-medium"
+                                              title="Ses produits passent en premier dans le fil de l'accueil">
+                                            <i class="fas fa-thumbtack mr-1"></i>En tête de l'accueil n° {{ $category->home_position }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 <p class="text-sm text-white mb-2">
@@ -339,6 +345,21 @@
                         S'applique aux produits sans délai propre. Maximum vide = sans maximum ; tout vide = délai par défaut (Partenaires de livraison).
                     </p>
                 </div>
+
+                <!-- Mise en tête de l'accueil -->
+                <div>
+                    <label class="block text-sm font-medium text-white mb-2">
+                        <i class="fas fa-thumbtack text-gray-500 mr-1"></i>
+                        Position en tête de l'accueil
+                    </label>
+                    <input type="number" name="home_position" id="category_home_position" min="1" max="999" step="1"
+                           class="w-full px-4 py-2 bg-dark-50 border border-dark-300 text-white placeholder-gray-400 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                           placeholder="Vide = pas en tête">
+                    <p class="text-xs text-gray-400 mt-1">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Les produits des catégories en tête passent avant tous les autres dans le fil de l'accueil (1 = tout en haut, puis 2, 3…), les plus récents d'abord dans chaque catégorie. Ces catégories s'affichent aussi en premier dans la rangée de catégories.
+                    </p>
+                </div>
             </div>
 
             <!-- Modal Footer -->
@@ -475,6 +496,7 @@ function editCategory(id) {
     document.getElementById('category_description_en').value = category.description_en || '';
     document.getElementById('category_delivery_days_min').value = category.delivery_days_min || '';
     document.getElementById('category_delivery_days_max').value = category.delivery_days_max || '';
+    document.getElementById('category_home_position').value = category.home_position || '';
 }
 
 // Subcategory Modal Functions

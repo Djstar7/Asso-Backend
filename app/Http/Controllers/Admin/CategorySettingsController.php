@@ -17,7 +17,8 @@ class CategorySettingsController extends Controller
     public function index()
     {
         // Les rayons de la Bibliothèque se gèrent dans leur propre section.
-        $categories = Category::where('is_library', false)->withCount(['subcategories', 'products'])->get();
+        $categories = Category::where('is_library', false)->withCount(['subcategories', 'products'])
+            ->orderByRaw('home_position IS NULL')->orderBy('home_position')->orderBy('name')->get();
         $subcategories = Subcategory::with('category')->withCount('products')
             ->whereHas('category', fn ($q) => $q->where('is_library', false))->get();
 
@@ -35,6 +36,7 @@ class CategorySettingsController extends Controller
             'svg_icon' => 'nullable|string',
             'description' => 'nullable|string',
             'translations.en.description' => 'nullable|string',
+            'home_position' => 'nullable|integer|min:1|max:999',
         ] + DeliveryDelay::rules());
 
         $validated['slug'] = Str::slug($validated['name']);
@@ -56,6 +58,7 @@ class CategorySettingsController extends Controller
             'svg_icon' => 'nullable|string',
             'description' => 'nullable|string',
             'translations.en.description' => 'nullable|string',
+            'home_position' => 'nullable|integer|min:1|max:999',
         ] + DeliveryDelay::rules());
 
         $validated['slug'] = Str::slug($validated['name']);

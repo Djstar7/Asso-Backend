@@ -24,14 +24,26 @@ class Category extends Model
         'svg_icon',
         'delivery_days_min',
         'delivery_days_max',
-        'is_library'
+        'is_library',
+        'home_position',
     ];
 
     protected $casts = [
         'delivery_days_min' => 'integer',
         'delivery_days_max' => 'integer',
         'is_library' => 'boolean',
+        'home_position' => 'integer',
     ];
+
+    /**
+     * Range d'abord les produits des catégories mises en tête de l'accueil
+     * (home_position croissante), puis tous les autres.
+     */
+    public static function orderByHomePosition(\Illuminate\Database\Eloquent\Builder $products): void
+    {
+        $position = '(SELECT categories.home_position FROM categories WHERE categories.id = products.category_id)';
+        $products->orderByRaw("$position IS NULL")->orderByRaw("$position ASC");
+    }
 
     public function getSvgIconAttribute(?string $value): ?string
     {
