@@ -24,6 +24,13 @@ class Division extends Model
         self::TYPE_REAL_ESTATE => 'Immobilier',
     ];
 
+    public const REAL_ESTATE_TYPES = ['rent' => 'Location de maisons', 'land' => 'Vente de terrains', 'sale' => 'Vente de maisons'];
+
+    public function realEstateTypeKeys(): array
+    {
+        return \Illuminate\Support\Facades\DB::table('division_real_estate_types')->where('division_id', $this->id)->pluck('listing_type')->all();
+    }
+
     protected $fillable = ['name', 'name_en', 'type', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];

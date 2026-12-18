@@ -108,6 +108,12 @@ class ProductController extends Controller
                 && ! $request->boolean('library');
             if ($isHomeFeed) {
                 Category::orderByHomePosition($query);
+                // Ordre choisi en back-office (Catégories > Ordre du fil de l'accueil) :
+                // par prix, il remplace la date à l'intérieur de chaque groupe.
+                $priceOrder = Product::homeFeedPriceOrder();
+                if ($priceOrder !== null) {
+                    $query->orderByRaw('COALESCE(price_xaf, price) ' . $priceOrder);
+                }
             }
             // Colonne libre côté client : une valeur inconnue faisait échouer la requête.
             $query->orderBy($column, $sortOrder);

@@ -12,6 +12,19 @@ Tout est coupé par défaut et se règle dans **Paramètres, onglet Liens**. Dé
 
 ## Étape 1 : déployer le backend
 
+Sur Nginx, réserver exactement `/app` à Laravel : le préfixe `/app/` est
+utilisé par Reverb et provoquerait sinon une redirection de `/app` vers le
+proxy WebSocket. Ajouter dans le bloc `server`, avant ou après le bloc Reverb :
+
+```nginx
+location = /app {
+    rewrite ^ /index.php last;
+}
+```
+
+Vérifier la configuration avec `nginx -t`, puis recharger Nginx. Conserver le
+bloc `location /app/` pour les connexions Reverb.
+
 ```bash
 php artisan migrate --force
 php artisan optimize:clear
@@ -23,6 +36,7 @@ Vérifier :
 curl -s https://asso-dashboard.sbs/.well-known/assetlinks.json                # doit répondre []
 curl -s https://asso-dashboard.sbs/.well-known/apple-app-site-association     # details vide
 curl -sI https://asso-dashboard.sbs/produit/1                                 # 301 vers /p/1
+curl -sI https://asso-dashboard.sbs/app                                       # 200, sans redirection vers /app/
 curl -sI https://asso-dashboard.sbs/tailwindcss/tailwindcss-3.4.17.js         # 200
 curl -s -o /dev/null -w '%{http_code}\n' https://asso-dashboard.sbs/vendor    # 404 tant que c'est coupé
 ```

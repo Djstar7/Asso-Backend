@@ -26,7 +26,7 @@ class RealEstateReservationController extends Controller
     {
         $data = $request->validate([
             'unit_id' => ['nullable', 'integer'],
-            'quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:10000000'],
             'whole' => ['nullable', 'boolean'],
             'advance_months' => ['nullable', 'integer', 'min:1', 'max:36'],
             'months' => ['nullable', 'integer', 'min:0', 'max:120'],

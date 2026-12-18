@@ -187,6 +187,26 @@ class Product extends Model
         'variant_options' => 'array',
     ];
 
+    /** Ordre du fil de l'accueil réglé en back-office (réglage home_feed_order). */
+    public const HOME_FEED_ORDERS = [
+        'recent' => 'Plus récents d\'abord',
+        'price_asc' => 'Moins chers d\'abord',
+        'price_desc' => 'Plus chers d\'abord',
+    ];
+
+    /**
+     * Sens du tri par prix du fil de l'accueil : 'asc', 'desc', ou null pour garder
+     * l'ordre par date. Le prix comparé est la valeur canonique XAF.
+     */
+    public static function homeFeedPriceOrder(): ?string
+    {
+        return match (Setting::get('home_feed_order', 'recent')) {
+            'price_asc' => 'asc',
+            'price_desc' => 'desc',
+            default => null,
+        };
+    }
+
     /**
      * Slug unique dérivé du nom : « nom », puis « nom-2 », « nom-3 »… si déjà pris
      * (la colonne products.slug est unique).
@@ -295,6 +315,12 @@ class Product extends Model
     public function scopeLibrary($query)
     {
         return $query->whereHas('category', fn ($c) => $c->where('is_library', true));
+    }
+
+    /** Produits saisis par ASSO, hors produits importés d'un fournisseur (CJ…), qui n'ont pas de référence ASSO. */
+    public function scopeNotFromSupplier($query)
+    {
+        return $query->whereNotIn('products.id', SupplierProduct::whereNotNull('product_id')->select('product_id'));
     }
 
     /** Catalogue général, sans les livres (sans catégorie : conservé). */

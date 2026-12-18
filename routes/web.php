@@ -181,6 +181,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/listings/bulk-lands', [$c, 'bulkLands'])->name('listings.bulk-lands');
             Route::delete('/listings', [$c, 'bulkDestroy'])->name('listings.bulk-destroy');
             Route::post('/listings/bulk-archive', [$c, 'bulkArchive'])->name('listings.bulk-archive');
+            Route::post('/listings/bulk-publish', [$c, 'bulkPublish'])->name('listings.bulk-publish');
             Route::get('/listings/{listing}', [$c, 'edit'])->name('listings.edit');
             Route::put('/listings/{listing}', [$c, 'update'])->name('listings.update');
             Route::delete('/listings/{listing}', [$c, 'destroy'])->name('listings.destroy');
@@ -459,6 +460,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             // Category Settings
             Route::get('/categories', [CategorySettingsController::class, 'index'])->name('categories');
+            Route::put('/categories/home-feed-order', [CategorySettingsController::class, 'updateHomeFeedOrder'])->name('categories.home-feed-order');
 
             // Categories
             Route::post('/categories', [CategorySettingsController::class, 'storeCategory'])->name('categories.store');
@@ -493,6 +495,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/suppliers/cj/catalog/import', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'import'])->name('suppliers.cj.import');
         Route::get('/suppliers/cj/products', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'products'])->name('suppliers.cj.products');
         Route::post('/suppliers/cj/products/publish', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'publish'])->name('suppliers.cj.publish');
+        Route::post('/suppliers/cj/products/unpublish', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'unpublish'])->name('suppliers.cj.unpublish');
+        Route::get('/suppliers/cj/products/{supplierProduct}', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'show'])->name('suppliers.cj.products.show');
         Route::post('/suppliers/cj/products/{supplierProduct}/retry', [\App\Http\Controllers\Admin\SupplierCatalogController::class, 'retry'])->name('suppliers.cj.retry');
         Route::get('/suppliers/cj/sync', [\App\Http\Controllers\Admin\SupplierSyncController::class, 'index'])->name('suppliers.cj.sync');
         Route::post('/suppliers/cj/sync/enable', [\App\Http\Controllers\Admin\SupplierSyncController::class, 'enable'])->name('suppliers.cj.sync.enable');

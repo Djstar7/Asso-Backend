@@ -180,6 +180,7 @@
                                            data-name="{{ $country->name }}"
                                             data-name-en="{{ $country->getTranslation('name', 'en') }}"
                                            data-flag="{{ $country->flag }}"
+                                           data-active="{{ $country->is_active ? '1' : '0' }}"
                                            data-sort="{{ $country->sort_order }}">
                                             <i class="fas fa-edit"></i>
                                         </a>
@@ -249,6 +250,13 @@
                     <label class="block text-sm text-gray-400 mb-1">Ordre d'affichage</label>
                     <input type="number" name="sort_order" id="edit_sort" min="0"
                            class="w-full px-3 py-2 bg-dark-50 border border-dark-200 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                </div>
+                <div>
+                    <label for="edit_active" class="block text-sm text-gray-400 mb-1">Statut</label>
+                    <select name="is_active" id="edit_active" class="w-full px-3 py-2 bg-dark-50 border border-dark-200 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                        <option value="1">Actif</option>
+                        <option value="0">Inactif</option>
+                    </select>
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
@@ -371,6 +379,7 @@
             document.getElementById('edit_name_en').value = this.dataset.nameEn ?? '';
             document.getElementById('edit_flag').value = this.dataset.flag;
             document.getElementById('edit_sort').value = this.dataset.sort;
+            document.getElementById('edit_active').value = this.dataset.active;
             const m = document.getElementById('editModal');
             m.classList.remove('hidden');
             m.classList.add('flex');

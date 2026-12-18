@@ -37,7 +37,7 @@ class DivisionSpaceController extends Controller
         [$from, $periodKey] = $this->period($request);
 
         $data = $division->isRealEstate()
-            ? $this->realEstateKpis($from)
+            ? $this->realEstateKpis($division, $from)
             : $this->catalogKpis($division, $from);
 
         return view('admin.division_space.dashboard', $data + $this->shared($request, $division) + [
@@ -53,6 +53,7 @@ class DivisionSpaceController extends Controller
 
         if ($division->isRealEstate()) {
             $reservations = Reservation::with('listing:id,title,city,type')
+                ->whereHas('listing', fn ($q) => $q->whereIn('type', $division->realEstateTypeKeys()))
                 ->whereNotNull('paid_at')
                 ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
                 ->latest('paid_at')->paginate(25)->withQueryString();
@@ -90,7 +91,7 @@ class DivisionSpaceController extends Controller
         $division = DivisionScope::require($request);
 
         if ($division->isRealEstate()) {
-            $listings = Listing::query()
+            $listings = Listing::query()->whereIn('type', $division->realEstateTypeKeys())
                 ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
                 ->when($request->filled('search'), fn ($q) => $q->where('title', 'like', '%'.$request->search.'%'))
                 ->latest()->paginate(25)->withQueryString();
@@ -119,7 +120,7 @@ class DivisionSpaceController extends Controller
         [$from, $periodKey] = $this->period($request);
 
         if ($division->isRealEstate()) {
-            $top = Listing::orderByDesc('views_count')->limit(20)->get(['id', 'title', 'city', 'views_count', 'status']);
+            $top = Listing::whereIn('type', $division->realEstateTypeKeys())->orderByDesc('views_count')->limit(20)->get(['id', 'title', 'city', 'views_count', 'status']);
 
             return view('admin.division_space.traffic', $this->shared($request, $division) + [
                 'periodKey' => $periodKey, 'periods' => array_keys(self::PERIODS),
@@ -255,9 +256,9 @@ class DivisionSpaceController extends Controller
         ];
     }
 
-    private function realEstateKpis(?Carbon $from): array
+    private function realEstateKpis(Division $division, ?Carbon $from): array
     {
-        $base = Reservation::whereIn('status', Reservation::PAID_STATUSES)
+        $base = Reservation::whereHas('listing', fn ($q) => $q->whereIn('type', $division->realEstateTypeKeys()))->whereIn('status', Reservation::PAID_STATUSES)
             ->when($from, fn ($q) => $q->where('paid_at', '>=', $from));
 
         return [
@@ -266,10 +267,10 @@ class DivisionSpaceController extends Controller
                 'asso_commission' => (float) (clone $base)->sum('platform_amount'),
                 'orders' => (clone $base)->count(),
                 'quantity' => (clone $base)->where('status', 'released')->count(),
-                'in_progress' => Reservation::whereIn('status', ['paid', 'disputed'])->count(),
-                'views' => (int) Listing::sum('views_count'),
+                'in_progress' => Reservation::whereHas('listing', fn ($q) => $q->whereIn('type', $division->realEstateTypeKeys()))->whereIn('status', ['paid', 'disputed'])->count(),
+                'views' => (int) Listing::whereIn('type', $division->realEstateTypeKeys())->sum('views_count'),
                 'conversion' => 0.0,
-                'products' => Listing::where('status', Listing::STATUS_PUBLISHED)->count(),
+                'products' => Listing::whereIn('type', $division->realEstateTypeKeys())->where('status', Listing::STATUS_PUBLISHED)->count(),
             ],
             'topProducts' => collect(),
         ];
