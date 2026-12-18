@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Subcategory;
 use App\Support\DeliveryDelay;
 use Illuminate\Http\Request;
@@ -22,7 +24,26 @@ class CategorySettingsController extends Controller
         $subcategories = Subcategory::with('category')->withCount('products')
             ->whereHas('category', fn ($q) => $q->where('is_library', false))->get();
 
-        return view('admin.settings.categories', compact('categories', 'subcategories'));
+        $homeFeedOrder = Setting::get('home_feed_order', 'recent');
+        $homeFeedOrders = Product::HOME_FEED_ORDERS;
+
+        return view('admin.settings.categories', compact('categories', 'subcategories', 'homeFeedOrder', 'homeFeedOrders'));
+    }
+
+    /**
+     * Ordre du fil de l'accueil : plus récents, moins chers ou plus chers d'abord.
+     * Les catégories mises en tête restent devant ; l'ordre choisi s'applique dans chaque groupe.
+     */
+    public function updateHomeFeedOrder(Request $request)
+    {
+        $validated = $request->validate([
+            'home_feed_order' => 'required|in:' . implode(',', array_keys(Product::HOME_FEED_ORDERS)),
+        ]);
+
+        Setting::set('home_feed_order', $validated['home_feed_order'], 'string', 'home', 'Ordre du fil de l\'accueil');
+
+        return redirect()->back()->with('success', 'Ordre du fil de l\'accueil enregistré : '
+            . Product::HOME_FEED_ORDERS[$validated['home_feed_order']] . '.');
     }
 
     /**

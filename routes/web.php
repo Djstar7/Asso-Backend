@@ -460,6 +460,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             // Category Settings
             Route::get('/categories', [CategorySettingsController::class, 'index'])->name('categories');
+            Route::put('/categories/home-feed-order', [CategorySettingsController::class, 'updateHomeFeedOrder'])->name('categories.home-feed-order');
 
             // Categories
             Route::post('/categories', [CategorySettingsController::class, 'storeCategory'])->name('categories.store');

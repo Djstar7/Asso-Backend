@@ -57,6 +57,37 @@
         </div>
     </div>
 
+    <!-- Ordre du fil de l'accueil -->
+    <div class="bg-dark-100 rounded-xl shadow-lg p-6 mb-6">
+        <form method="POST" action="{{ route('admin.settings.categories.home-feed-order') }}"
+              class="flex flex-col md:flex-row md:items-end gap-4">
+            @csrf
+            @method('PUT')
+            <div class="flex-1">
+                <h2 class="text-lg font-semibold text-white">
+                    <i class="fas fa-sort-amount-down mr-2 text-primary-400"></i>Ordre du fil de l'accueil
+                </h2>
+                <p class="text-gray-400 text-sm mt-1">
+                    Classe les produits de l'accueil de l'application. Les catégories mises en tête restent devant :
+                    l'ordre choisi s'applique à l'intérieur de chacune, puis au reste du catalogue.
+                    Les recherches, catégories et boutiques ne sont pas concernées.
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <select name="home_feed_order"
+                        class="px-4 py-2 bg-dark-50 border border-dark-300 text-white rounded-lg focus:ring-2 focus:ring-primary-500">
+                    @foreach($homeFeedOrders as $value => $label)
+                        <option value="{{ $value }}" @selected($homeFeedOrder === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button type="submit"
+                        class="px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 hover:shadow-lg text-white rounded-lg transition-all">
+                    Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- Categories with Subcategories (Hierarchical View) -->
     <div class="space-y-6">
         @forelse($categories as $category)
